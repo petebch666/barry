@@ -10,17 +10,20 @@ Beyond meetups, Barry is also about **recommending your favorite places to your 
 
 ## How it works
 
-1. **Ping** — send a ping to one of your groups with a message, an optional proposed time, and an optional **vote timer** (15m/30m/1h/2h)
+1. **Ping** — send a ping to one of your groups with a message, an optional time, and an optional **vote timer** (15m/30m/1h/2h)
 2. **RSVP** — members respond in/out/maybe; "in" members can optionally share their current location
 3. **Barycenter** — the app computes the arithmetic mean of all "in" members' locations
-4. **Venue suggestions** — OpenStreetMap `restaurant`/`bar` venues (400 m radius from barycenter) + members' personal saved places are merged into a candidate list. Venues come from Geoapify (a hosted OSM provider, server-side key), falling back to the public Overpass and Nominatim services, which block Supabase's servers but are kept in case Geoapify is down. If the first 8 don't satisfy the group, any "in" member can tap **"Find more places"** for another round (up to 3 rounds total)
-5. **Vote** — members vote for their preferred venue; any member can also suggest an additional place
-6. **Confirm** —
+4. **When** — the pinger can set a time when sending the ping or later. Anyone else can **suggest another time** (one suggestion each, which they can change or withdraw); the pinger is notified and picks one, and everyone who answered is notified of the new time. Notifications describe the change relative to the old time ("30 min later"), since the server doesn't know anyone's time zone
+5. **Venue suggestions** — OpenStreetMap `restaurant`/`bar` venues (400 m radius from barycenter) + members' personal saved places are merged into a candidate list. Venues come from Geoapify (a hosted OSM provider, server-side key), falling back to the public Overpass and Nominatim services, which block Supabase's servers but are kept in case Geoapify is down. If the first 8 don't satisfy the group, any "in" member can tap **"Find more places"** for another round (up to 3 rounds total)
+6. **Vote** — members vote for their preferred venue; only the pinger can add a place by hand
+7. **Confirm** —
    - **No vote timer set:** as soon as >50% of "in" members vote for the same venue, the meetup is confirmed.
    - **Vote timer set:** the majority short-circuit is suppressed so a couple of early voters can't lock out the rest of the group — the meetup only confirms early if *every* "in" member has voted, otherwise it waits for the timer to expire and the plurality leader (tie-broken by barycenter distance) wins. If nobody voted by then, the ping is cancelled and members are notified.
 
    Either way, everyone gets a push notification once a venue is confirmed. The home feed updates live (Realtime, no manual refresh needed) — a confirmed ping shows as a distinct tile with the venue, time, and a "Get Directions" button right there in the list. The ping detail screen also gets a "Done — back to home" shortcut once confirmed.
-7. **Cancel or leave** — the ping creator can cancel at any time (all RSVP'd members are notified); any "in" member can leave (if their departure shifts the barycenter by more than 1 km, remaining members are notified and new places are suggested)
+8. **Cancel or leave** — the ping creator can cancel at any time (all RSVP'd members are notified); any "in" member can leave, which removes their vote (if their departure shifts the barycenter by more than 1 km, remaining members are notified and new places are suggested)
+
+The pinger is also notified as friends answer, and once everyone has.
 
 ---
 
@@ -42,7 +45,9 @@ The **"Suggest a place"** flow during voting can pull directly from a group's sh
 | Language | TypeScript (strict) |
 | Navigation | Expo Router v3 (file-based) |
 | Backend | Supabase (PostgreSQL + Realtime + Edge Functions) |
-| Auth | Apple Sign In + Email/Password via Supabase |
+| Auth | Email/Password via Supabase (invite-only beta: `INVITE_ONLY` in `src/lib/config.ts`); Apple Sign In for later |
+| Design | Apple Liquid Glass (iOS 26): native tabs and headers, `expo-glass-effect`, SF Symbols via `expo-symbols`, light and dark mode — see `docs/DESIGN.md` |
+| Date picker | `@expo/ui` (native SwiftUI picker on iOS), `datetime-local` on web |
 | Maps | react-native-webview (native) / iframe (web) + Leaflet.js + OpenStreetMap tiles |
 | Places | OpenStreetMap data via Geoapify (server-side key), Overpass/Nominatim fallback |
 | Address autocomplete | Base Adresse Nationale (BAN) — France, free, no API key |
@@ -60,35 +65,42 @@ The **"Suggest a place"** flow during voting can pull directly from a group's sh
 ```
 barry/                          ← git root and Expo project root
 ├── app/                        ← Expo Router file-based routes
-│   ├── _layout.tsx             ← Root: auth gate, barry header, notification handler
-│   ├── (auth)/                 ← Sign-in screen
-│   ├── (app)/                  ← Authenticated app (bottom tabs)
-│   │   ├── (feed)/             ← Ping feed + ping detail
+│   ├── _layout.tsx             ← Root: auth gate, sheets, notification handler
+│   ├── (auth)/                 ← Sign-in, forgot / reset password
+│   ├── (app)/                  ← Authenticated app (native tabs)
+│   │   ├── (feed)/             ← Pings tab: feed + ping detail
 │   │   ├── (places)/           ← Places tab: group-shared favorites + ratings
-│   │   ├── (groups)/           ← Groups list + group detail
-│   │   ├── (map)/              ← Full-screen map tab
-│   │   └── (profile)/          ← Profile + saved-places summary
-│   ├── create-group.tsx        ← Modal
-│   ├── create-ping.tsx         ← Modal
+│   │   └── (profile)/          ← Me tab: profile, groups (group/[id], members), settings
+│   ├── create-group.tsx        ← Sheet
+│   ├── create-ping.tsx         ← Sheet (group, message, optional time, vote timer)
+│   ├── ping-time/[pingId].tsx  ← Sheet: the pinger sets the time, others suggest one
 │   ├── add-saved-place.tsx     ← Add/edit a place (BAN autocomplete + map)
-│   ├── rsvp/[pingId].tsx       ← RSVP modal (in/out/maybe + location)
-│   ├── suggest-place/[pingId]  ← Suggest a venue modal (favorites picker + manual)
+│   ├── rsvp/[pingId].tsx       ← RSVP sheet (in/out/maybe + location)
+│   ├── suggest-place/[pingId]  ← Suggest a venue (the pinger: favorites picker + manual)
+│   ├── invite/[groupId].tsx    ← Invite friends
+│   ├── feedback.tsx            ← Beta feedback
+│   ├── change-password.tsx
 │   └── join/[code].tsx         ← Invite deep-link landing
 ├── src/
 │   ├── hooks/                  ← React Query hooks (one file per domain)
-│   ├── lib/                    ← Supabase client singleton + theme
+│   ├── components/             ← Card, Button, Icon, GlassSurface, TimePicker, PingWhen…
+│   ├── lib/                    ← Supabase client, theme (light/dark/high contrast), accessibility settings, header options
 │   ├── schemas/                ← Zod schemas + inferred TypeScript types
 │   ├── types/                  ← database.types.ts (Supabase generated)
-│   └── utils/                  ← Pure utilities (barycenter, haversine, searchAddress)
+│   └── utils/                  ← Pure utilities (barycenter, answers, meetupTime, searchAddress…)
+├── assets/icon-source/         ← App icon SVGs (see its README)
+├── docs/DESIGN.md              ← Liquid Glass design charter
 ├── supabase/
 │   ├── migrations/             ← SQL migrations (schema, RLS, triggers)
-│   ├── functions/              ← Deno Edge Functions (DB Webhooks + one cron-scheduled)
-│   │   ├── _shared/            ← Service role client factory + vote-decision logic
+│   ├── functions/              ← Deno Edge Functions (database triggers + one cron-scheduled)
+│   │   ├── _shared/            ← Service client, service-key guard, OSM venues, vote-decision logic
 │   │   ├── send-push-notification/
 │   │   ├── notify-group-on-ping/
 │   │   ├── notify-voting-started/
 │   │   ├── notify-ping-cancelled/
 │   │   ├── notify-rsvp-change/
+│   │   ├── notify-pinger/      ← tells the pinger who answered
+│   │   ├── notify-time/        ← time suggestions and time changes
 │   │   ├── fetch-nearby-places/
 │   │   ├── check-vote-majority/
 │   │   └── finalize-ping-vote/  ← cron-scheduled: confirms pings whose vote timer expired
@@ -160,24 +172,24 @@ eas build:configure
 
 This writes the EAS project ID into `app.json` under `extra.eas.projectId`. Push notifications **will not work** without this step.
 
-### 6. Supabase — DB Webhooks
+### 6. Supabase — function triggers
 
-In the Supabase Dashboard → Database → Webhooks, create one webhook per Edge Function:
+No dashboard webhooks: the migrations create database triggers (`call_edge_function()`, migration 022, then 025 and 028) that call the Edge Functions through `pg_net` with the Vault secrets from step 7. Without those secrets (local and test databases) the triggers do nothing. Every function checks that the caller holds a service-level key (`_shared/auth.ts`).
 
-| Webhook name | Table | Events | Function URL |
-|---|---|---|---|
-| `notify-group-on-ping` | `pings` | INSERT | `.../functions/v1/notify-group-on-ping` |
-| `notify-voting-started` | `pings` | UPDATE | `.../functions/v1/notify-voting-started` |
-| `notify-ping-cancelled` | `pings` | UPDATE | `.../functions/v1/notify-ping-cancelled` |
-| `fetch-nearby-places` | `pings` | UPDATE | `.../functions/v1/fetch-nearby-places` |
-| `check-vote-majority` | `votes` | INSERT, UPDATE | `.../functions/v1/check-vote-majority` |
-| `notify-rsvp-change` | `rsvps` | UPDATE | `.../functions/v1/notify-rsvp-change` |
+| Function | Fires on |
+|---|---|
+| `notify-group-on-ping` | `pings` INSERT |
+| `notify-voting-started`, `fetch-nearby-places` | `pings` status → voting |
+| `notify-ping-cancelled` | `pings` status → cancelled |
+| `check-vote-majority` | `votes` INSERT / UPDATE |
+| `notify-rsvp-change`, `notify-pinger` | `rsvps` INSERT / status UPDATE |
+| `notify-time` | `time_suggestions` INSERT / UPDATE, `pings.proposed_time` UPDATE |
 
-> **Important:** `notify-rsvp-change` requires REPLICA IDENTITY FULL on the `rsvps` table so the webhook payload includes the previous row values (`old_record`). Migration 008 enables this automatically.
+Deploy a function with `npx supabase functions deploy <name>`.
 
 ### 7. Supabase — vote timer cron job
 
-The optional per-ping vote timer relies on `finalize-ping-vote`, which is invoked on a schedule (every minute) rather than by a DB Webhook — the only cron-triggered Edge Function in the project. This needs setup migrations can't do on their own:
+The optional per-ping vote timer relies on `finalize-ping-vote`, which is invoked on a schedule (every minute) rather than by a database trigger — the only cron-triggered Edge Function in the project. It and the function triggers (step 6) need setup migrations can't do on their own:
 
 1. **Enable `pg_cron` and `pg_net`**: Dashboard → Database → Extensions → enable both.
 2. **Store secrets in Vault** (SQL Editor, run once):
@@ -231,9 +243,14 @@ eas build --platform android --profile development
 
 ### Authentication in development
 
-The sign-in screen supports **Apple Sign In** and **Email/Password**. For development and beta testing, add users directly in the Supabase Dashboard → **Authentication → Users → Add user**. The `handle_new_user` trigger auto-creates the matching `profiles` row.
+The private beta is **invite-only** (`INVITE_ONLY = true` in `src/lib/config.ts`): the sign-in screen shows email and password only, sign-ups are disabled in Supabase, and no email is ever sent. Accounts are made in the SQL editor:
 
-To skip email confirmation during development: Supabase Dashboard → **Authentication → Providers → Email → disable "Confirm email"**.
+```sql
+select * from admin.create_user('friend@example.com', 'Friend');   -- returns a generated password
+select * from admin.set_password('friend@example.com');            -- forgotten password
+```
+
+The `handle_new_user` trigger creates the matching `profiles` row. For a public launch: flip the flag, re-enable sign-ups and add SMTP.
 
 ---
 
@@ -281,18 +298,21 @@ deno test supabase/functions/finalize-ping-vote/finalize-ping-vote.test.ts
 deno test supabase/functions/fetch-nearby-places/fetch-nearby-places.test.ts
 deno test supabase/functions/notify-ping-cancelled/notify-ping-cancelled.test.ts
 deno test supabase/functions/notify-rsvp-change/notify-rsvp-change.test.ts
+deno test supabase/functions/notify-pinger/notify-pinger.test.ts
+deno test supabase/functions/notify-time/notify-time.test.ts
+deno test supabase/functions/_shared/
 ```
 
 ### Database / RLS tests (pgTAP)
 
-Requires a local Supabase stack:
+Requires a local Supabase stack (on macOS, Docker comes from Colima: `colima start`):
 
 ```bash
 npx supabase start
 npx supabase test db
 ```
 
-Covers RLS policies plus the `start_ping_voting` RPC (timer deadline stamping, idempotency once voting has started, and that only the creator/an admin can start voting on a ping), and the Places sharing model (`saved_places`/`place_ratings` visibility across shared groups, owner-only writes, rating authorization, cascade delete on place removal).
+Covers RLS policies plus the `start_ping_voting` RPC (timer deadline stamping, idempotency once voting has started, and that only the creator/an admin can start voting on a ping), the Places sharing model (`saved_places`/`place_ratings` visibility across shared groups, owner-only writes, rating authorization, cascade delete on place removal), account deletion and data export, admin accounts, invite codes, and time suggestions (members only, active pings, the next 60 days, not the pinger).
 
 ---
 
@@ -301,6 +321,7 @@ Covers RLS policies plus the `start_ping_voting` RPC (timer deadline stamping, i
 - **No service role key on the client** — ever. It lives only in Edge Function environment variables.
 - **RLS on every table** — no exceptions. The `is_group_member(gid)` SECURITY DEFINER helper keeps policy definitions concise.
 - **OpenStreetMap only for places** — venue data comes from OSM via Geoapify; its key lives only in Edge Function secrets.
+- **Time suggestions** are personal data like RSVPs: included in "Export my data", deleted with the account.
 - **Location data** is optional per ping. A pg_cron job nullifies `rsvps.latitude` / `rsvps.longitude` when a ping reaches a terminal state (confirmed or cancelled).
 - **PKCE flow** is used for all OAuth — authorization codes cannot be intercepted without the code verifier.
 - **Push tokens** are deleted from `push_tokens` on sign-out and re-registered fresh on next sign-in.

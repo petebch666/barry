@@ -55,14 +55,15 @@ expo-managed packages (react-native-*, expo-*) use `npx expo install` — no fla
 
 ```
 app/            Expo Router file-based routes
-src/hooks/      React Query hooks — one file per domain (useGroups, usePings, useRsvps, usePlaces, useVotes, useProfile, usePushToken)
-src/lib/        Supabase client singleton (PKCE, AsyncStorage session)
+src/components/ Shared UI (Card, Button, Icon, GlassSurface, TimePicker…)
+src/hooks/      React Query hooks — one file per domain (useGroups, usePings, useRsvps, usePlaces, useVotes, useTimeSuggestions, useProfile, useFeedback, usePushToken…)
+src/lib/        Supabase client singleton (PKCE, AsyncStorage session), theme, accessibility, header options
 src/schemas/    Zod schemas + inferred TypeScript types (single source of truth)
 src/types/      database.types.ts — regenerated from Supabase; do not hand-edit
-src/utils/      Pure functions: barycenter.ts (computeBarycenter, haversineMeters)
+src/utils/      Pure functions (barycenter, answers, meetupTime, …)
 supabase/
-  migrations/   001_init_schema, 002_rls_policies, 003_triggers
-  functions/    Deno Edge Functions (triggered via DB Webhooks, never called by client)
+  migrations/   001_init_schema … 028_time_suggestions (numbered; one per change)
+  functions/    Deno Edge Functions (called by database triggers or cron, never by the client)
   tests/        rls.sql (pgTAP)
 ```
 
@@ -84,7 +85,7 @@ Follow `docs/DESIGN.md` (Apple Liquid Glass rules, native tabs and headers, `Scr
 ## Security rules — non-negotiable
 
 1. **Service role key never on the client.** It exists only in Edge Function environment variables. The client uses the anon key only.
-2. **RLS on every table, no exceptions.** New tables must have RLS enabled and policies added to `002_rls_policies.sql` before shipping.
+2. **RLS on every table, no exceptions.** A new table ships in a new numbered migration with RLS enabled and its policies (002 is already applied in production, so editing it changes nothing), plus pgTAP tests in `supabase/tests/rls.sql`.
 3. **Place data comes from OpenStreetMap only** — via Geoapify (a hosted OSM provider; `GEOAPIFY_API_KEY` is an Edge Function secret, never in the client or git), with the public Overpass and Nominatim services as fallbacks (`supabase/functions/_shared/osm.ts`). The public services block Supabase's servers (406/403), which is why Geoapify is primary. Do not re-introduce Google Places API.
 4. **PKCE flow** — `flowType: 'pkce'` must remain set in `src/lib/supabase.ts`. Do not switch to `implicit`.
 5. **Location data minimal retention** — `rsvps.latitude` and `rsvps.longitude` are nullified by pg_cron after a ping reaches a terminal state. Do not add queries that persist or export location beyond the ping lifecycle.
