@@ -178,7 +178,12 @@ export default function PingDetailScreen() {
             </Text>
             {/* Also during voting; "out" gets the rejoin banner below instead. */}
             {isActive && myRsvp.status !== 'out' && (
-              <TouchableOpacity onPress={() => router.push(`/rsvp/${pingId}`)}>
+              <TouchableOpacity
+                onPress={() => router.push(`/rsvp/${pingId}`)}
+                hitSlop={14}
+                accessibilityRole="button"
+                accessibilityLabel="Change your answer"
+              >
                 <Text style={styles.changeLink}>Change</Text>
               </TouchableOpacity>
             )}
@@ -546,6 +551,7 @@ function PlaceCard({
       <View style={styles.voteFooter}>
         <Text style={styles.voteCount}>{votes}/{totalIn} votes</Text>
         <TouchableOpacity
+          hitSlop={12}
           onPress={handleSave}
           disabled={saved || saving}
           accessibilityRole="button"
@@ -613,6 +619,8 @@ const useStyles = makeStyles((colors) => ({
     borderColor: colors.border,
     borderRadius: 10,
     paddingVertical: 12,
+    minHeight: 44,
+    justifyContent: 'center',
     alignItems: 'center',
     backgroundColor: colors.surface,
   },
@@ -671,6 +679,8 @@ const useStyles = makeStyles((colors) => ({
     borderRadius: 8,
     paddingHorizontal: 14,
     paddingVertical: 8,
+    minHeight: 44,
+    justifyContent: 'center',
   },
   voteBtnActive: { backgroundColor: colors.accent },
   voteBtnText: { fontSize: 14, fontWeight: '600', color: colors.accent },
@@ -706,6 +716,7 @@ const useStyles = makeStyles((colors) => ({
     backgroundColor: colors.accentSoft,
     borderRadius: 8,
     paddingVertical: 10,
+    minHeight: 44,
     alignItems: 'center',
   },
   directionsBtnText: { fontSize: 14, fontWeight: '600', color: colors.accent },
@@ -714,6 +725,8 @@ const useStyles = makeStyles((colors) => ({
     borderColor: colors.error,
     borderRadius: 10,
     paddingVertical: 12,
+    minHeight: 44,
+    justifyContent: 'center',
     alignItems: 'center',
   },
   dangerBtnText: { fontSize: 15, fontWeight: '500', color: colors.error },

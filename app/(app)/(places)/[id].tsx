@@ -92,6 +92,7 @@ export default function PlaceDetailScreen() {
           {place.category && <Text style={styles.category}>{place.category}</Text>}
           {place.address && (
             <TouchableOpacity
+              hitSlop={{ top: 12, bottom: 12 }}
               onPress={() => openDirections(place.latitude, place.longitude, place.name)}
               accessibilityRole="button"
               accessibilityLabel={`Get directions to ${place.name}`}
@@ -192,6 +193,8 @@ const useStyles = makeStyles((colors) => ({
     borderColor: colors.border,
     borderRadius: 10,
     paddingVertical: 12,
+    minHeight: 44,
+    justifyContent: 'center',
     alignItems: 'center',
     backgroundColor: colors.surface,
   },
@@ -201,6 +204,8 @@ const useStyles = makeStyles((colors) => ({
     borderColor: colors.error,
     borderRadius: 10,
     paddingVertical: 12,
+    minHeight: 44,
+    justifyContent: 'center',
     alignItems: 'center',
     marginTop: 8,
   },

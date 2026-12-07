@@ -91,6 +91,7 @@ export default function GroupDetailScreen() {
                     {membersLoading ? 'Members' : `Members · ${members.length}`}
                   </Text>
                   <TouchableOpacity
+                    hitSlop={14}
                     onPress={() => router.push(`/(app)/(profile)/group/${id}/members` as never)}
                     accessibilityRole="button"
                     accessibilityLabel="Manage members"

@@ -186,6 +186,7 @@ export default function AddSavedPlaceScreen() {
           <View style={styles.chips}>
             {CATEGORY_CHIPS.map((cat) => (
               <TouchableOpacity
+                hitSlop={{ top: 6, bottom: 6 }}
                 key={cat}
                 onPress={() => setCategory(cat === category ? '' : cat)}
                 style={[styles.chip, category === cat && styles.chipActive]}

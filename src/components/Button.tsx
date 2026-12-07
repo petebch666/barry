@@ -61,7 +61,7 @@ const useStyles = makeStyles((colors) => ({
     paddingHorizontal: 28,
     overflow: 'hidden',
   },
-  sm: { minHeight: 38, paddingHorizontal: 16 },
+  sm: { minHeight: 44, paddingHorizontal: 16 },
   primary: { backgroundColor: colors.accent },
   danger: { backgroundColor: colors.error },
   ghost: { backgroundColor: colors.cardHigh },

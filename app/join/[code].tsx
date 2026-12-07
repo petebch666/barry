@@ -72,6 +72,7 @@ export default function JoinGroupScreen() {
           />
 
           <TouchableOpacity
+            hitSlop={12}
             onPress={() => router.replace('/(app)/(feed)')}
             accessibilityRole="button"
             accessibilityLabel="Decline invite"

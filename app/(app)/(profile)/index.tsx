@@ -142,6 +142,7 @@ export default function ProfileScreen() {
           <Text style={styles.sectionTitle}>Groups</Text>
           <View style={styles.sectionActions}>
             <TouchableOpacity
+              hitSlop={8}
               onPress={() => setShowJoinModal(true)}
               style={styles.sectionBtn}
               accessibilityRole="button"
@@ -150,6 +151,7 @@ export default function ProfileScreen() {
               <Text style={styles.sectionBtnText}>Join</Text>
             </TouchableOpacity>
             <TouchableOpacity
+              hitSlop={8}
               onPress={() => router.push('/create-group')}
               style={[styles.sectionBtn, styles.sectionBtnPrimary]}
               accessibilityRole="button"
@@ -253,6 +255,7 @@ export default function ProfileScreen() {
                 style={{ marginTop: 4 }}
               />
               <TouchableOpacity
+                hitSlop={12}
                 onPress={() => { setShowJoinModal(false); setInviteCode(''); }}
                 accessibilityRole="button"
               >

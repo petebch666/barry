@@ -42,6 +42,7 @@ export function RatingPill({ rating, count, selected, onPress }: RatingPillProps
 
   return (
     <TouchableOpacity
+      hitSlop={{ top: 12, bottom: 12, left: 3, right: 3 }}
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={RATING_LABEL[rating]}

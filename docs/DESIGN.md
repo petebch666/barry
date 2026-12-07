@@ -42,8 +42,13 @@ structure on Android and the web. Sources: [Adopting Liquid Glass](https://devel
    text by default; don't disable it). Controls that hold text use `minHeight`,
    never a fixed `height`. Section headers in Title Case, never uppercase.
 9. **Shapes:** rounded corners concentric with their container; standard spacing.
-10. **Accessibility:** test with Reduce Transparency, Increase Contrast and Reduce
-    Motion; touch targets at least 44 pt.
+10. **Accessibility:** read system settings with `useA11ySetting()`
+    (`src/lib/accessibility.ts`). Reduce Transparency turns `GlassSurface`
+    solid; Increase Contrast switches to the high-contrast palettes (stronger
+    text and borders, outlined cards) inside `useColors` / `makeStyles`; Reduce
+    Motion swaps slides for cross-fades. Touch targets are at least 44 pt:
+    `minHeight: 44` on buttons and chips, `hitSlop` on inline links and small
+    icons.
 
 ## Status
 
@@ -52,4 +57,4 @@ structure on Android and the web. Sources: [Adopting Liquid Glass](https://devel
 | 1. Native structure | Native tabs, native headers with large titles, native sheet headers, groups moved under the Me tab, brand bar removed | Done |
 | 2. Content layer | Solid `Card` and `Button` (no blur, `expo-blur` removed); real glass via `GlassSurface` / `GlassControl` on the Ping button, the map legend and the location map's Cancel / Confirm. `expo-glass-effect` was already in the 1.0.0 binary (expo-router depends on it), so this shipped over the air | Done |
 | 3. Colour and type | Light and dark palettes following the system (`makeStyles` / `useColors`), `onAccent` for text on fills, every emoji and glyph replaced by `Icon`, Title Case section headers, `minHeight` on text controls. Shipped over the air (`expo-symbols` was already in the 1.0.0 binary) | Done |
-| 4. Polish | Reduce Transparency fallback, 44 pt targets audit, layered app icon (Icon Composer) | To do |
+| 4. Polish | Reduce Transparency, Increase Contrast and Reduce Motion support; 44 pt targets audit. Still to do: a Barry app icon (the current one is Expo's placeholder), layered for iOS 26 (`.icon` from Icon Composer, `ios.icon` in app.json), which needs a new native build | In progress |

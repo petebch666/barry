@@ -8,6 +8,14 @@ jest.mock('react-native/Libraries/Utilities/useColorScheme', () => ({
 }));
 const mockScheme = useColorScheme as jest.MockedFunction<typeof useColorScheme>;
 
+let mockIncreaseContrast = false;
+jest.mock('@/lib/accessibility', () => ({
+  useA11ySetting: (key: string) => key === 'increaseContrast' && mockIncreaseContrast,
+}));
+beforeEach(() => {
+  mockIncreaseContrast = false;
+});
+
 const useStyles = makeStyles((colors) => ({ title: { color: colors.text } }));
 
 function Sample() {
@@ -17,16 +25,20 @@ function Sample() {
 }
 
 describe('palettes', () => {
-  it('define the same colours in light and dark', () => {
-    expect(Object.keys(palettes.light).sort()).toEqual(Object.keys(palettes.dark).sort());
-  });
+  it.each(['dark', 'lightHighContrast', 'darkHighContrast'] as const)(
+    'define the same colours in light and %s',
+    (name) => {
+      expect(Object.keys(palettes[name]).sort()).toEqual(Object.keys(palettes.light).sort());
+    },
+  );
 
   // Screens add an alpha suffix to these (colors.success + '28').
   it.each(['accent', 'success', 'warning', 'error', 'info', 'neutral'] as const)(
-    '%s is 6-digit hex in both schemes',
+    '%s is 6-digit hex in every palette',
     (key) => {
-      expect(palettes.light[key]).toMatch(/^#[0-9A-F]{6}$/i);
-      expect(palettes.dark[key]).toMatch(/^#[0-9A-F]{6}$/i);
+      for (const palette of Object.values(palettes)) {
+        expect(palette[key]).toMatch(/^#[0-9A-F]{6}$/i);
+      }
     },
   );
 });
@@ -51,5 +63,16 @@ describe('makeStyles / useColors', () => {
     mockScheme.mockReturnValue('light');
     await rerender(<Sample />);
     expect(screen.getByText('Barry')).toHaveStyle({ color: palettes.light.text });
+  });
+
+  it.each([
+    ['light', palettes.lightHighContrast],
+    ['dark', palettes.darkHighContrast],
+  ] as const)('use the high-contrast %s palette with Increase Contrast', async (scheme, palette) => {
+    mockScheme.mockReturnValue(scheme);
+    mockIncreaseContrast = true;
+    await render(<Sample />);
+    expect(screen.getByText('Barry')).toHaveStyle({ color: palette.text, backgroundColor: palette.bg });
+    expect(palette.textSecondary).not.toBe(palettes[scheme].textSecondary);
   });
 });

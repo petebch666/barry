@@ -2,6 +2,11 @@ import { Platform, Text } from 'react-native';
 import { render, screen, fireEvent } from '@testing-library/react-native';
 
 const mockGlass = { api: true, liquid: true, throws: false };
+let mockReduceTransparency = false;
+
+jest.mock('@/lib/accessibility', () => ({
+  useA11ySetting: (key: string) => key === 'reduceTransparency' && mockReduceTransparency,
+}));
 
 jest.mock('expo-glass-effect', () => {
   const { View } = jest.requireActual('react-native');
@@ -16,10 +21,13 @@ jest.mock('expo-glass-effect', () => {
 });
 
 // glassAvailable is computed once at import, so each case loads a fresh copy.
-// The isolated registry has its own react-native, so the OS is set on that copy.
+// The isolated registry has its own react-native, so the OS is set on that copy;
+// React itself stays the renderer's copy, or hooks break.
+const mockReact = jest.requireActual('react');
 function loadGlassSurface(os: typeof Platform.OS = 'ios') {
   let mod!: typeof import('@/components/GlassSurface');
   jest.isolateModules(() => {
+    jest.doMock('react', () => mockReact);
     jest.requireActual<typeof import('react-native')>('react-native').Platform.OS = os;
     mod = require('@/components/GlassSurface');
   });
@@ -29,6 +37,7 @@ function loadGlassSurface(os: typeof Platform.OS = 'ios') {
 describe('GlassSurface', () => {
   beforeEach(() => {
     Object.assign(mockGlass, { api: true, liquid: true, throws: false });
+    mockReduceTransparency = false;
   });
 
   it('uses Liquid Glass on iOS 26', () => {
@@ -68,6 +77,18 @@ describe('GlassSurface', () => {
       </GlassSurface>,
     );
     expect(screen.getByTestId('glass-view')).not.toHaveStyle({ backgroundColor: 'red' });
+  });
+
+  it('falls back to solid with Reduce Transparency on', async () => {
+    mockReduceTransparency = true;
+    const { GlassSurface } = loadGlassSurface();
+    await render(
+      <GlassSurface testID="surface" fallbackStyle={{ backgroundColor: 'red' }}>
+        <Text>Hi</Text>
+      </GlassSurface>,
+    );
+    expect(screen.queryByTestId('glass-view')).toBeNull();
+    expect(screen.getByTestId('surface')).toHaveStyle({ backgroundColor: 'red' });
   });
 });
 

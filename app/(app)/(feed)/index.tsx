@@ -223,6 +223,7 @@ const useStyles = makeStyles((colors) => ({
     backgroundColor: colors.success + '28',
     borderRadius: 8,
     paddingVertical: 10,
+    minHeight: 44,
     flexDirection: 'row',
     justifyContent: 'center',
     gap: 6,
