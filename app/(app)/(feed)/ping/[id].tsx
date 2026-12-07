@@ -3,13 +3,16 @@ import { View, Text, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator
 import { LoadError } from '@/components/LoadError';
 import { confirmAction, showAlert } from '@/lib/alert';
 import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useGoBack } from '@/lib/navigation';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { usePing, usePingRealtime, useStartVoting, useCancelPing, useRequestMorePlaces } from '@/hooks/usePings';
 import { useRsvps, useRsvpsRealtime, useMyRsvp, useUpsertRsvp } from '@/hooks/useRsvps';
 import { usePlaces, usePlacesRealtime } from '@/hooks/usePlaces';
 import { useVotes, useVotesRealtime, useCastVote, useMyVote, useVoteCounts } from '@/hooks/useVotes';
-import { useSavePlace } from '@/hooks/useProfile';
+import { useProfile, useSavePlace } from '@/hooks/useProfile';
 import { useMyPingOutcome } from '@/hooks/useFeedback';
+import { useGroupMembers } from '@/hooks/useGroups';
+import { memberAnswers, type AnswerStatus } from '@/utils/answers';
 import { computeBarycenter, haversineMeters } from '@/utils/barycenter';
 import { openDirections } from '@/utils/openDirections';
 import { GlassCard } from '@/components/GlassCard';
@@ -31,9 +34,12 @@ function formatCountdown(deadline: string): string {
 export default function PingDetailScreen() {
   const { id: pingId } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
+  const goBack = useGoBack('/(app)/(feed)');
 
   const { data: ping, isLoading, isError, refetch } = usePing(pingId);
   const { data: rsvps = [] } = useRsvps(pingId);
+  const { data: profile } = useProfile();
+  const { data: groupMembers = [] } = useGroupMembers(ping?.group_id ?? '');
   const { data: places = [] } = usePlaces(pingId);
   const { data: myRsvp } = useMyRsvp(pingId);
   const { data: myOutcome, isLoading: outcomeLoading } = useMyPingOutcome(pingId);
@@ -92,7 +98,7 @@ export default function PingDetailScreen() {
       <View style={styles.root}>
         <SafeAreaView style={{ flex: 1 }} edges={['top']}>
           <View style={styles.navBar}>
-            <TouchableOpacity onPress={() => router.back()} style={styles.backBtn} accessibilityRole="button">
+            <TouchableOpacity onPress={() => goBack()} style={styles.backBtn} accessibilityRole="button">
               <Text style={styles.backText}>‹ Back</Text>
             </TouchableOpacity>
           </View>
@@ -108,7 +114,8 @@ export default function PingDetailScreen() {
     );
   }
 
-  const isCreator = ping.created_by === myRsvp?.user_id;
+  // From the profile, not the RSVP: a pinger who hasn't answered is still the pinger.
+  const isCreator = !!profile?.id && ping.created_by === profile.id;
   const canStartVoting = ping.status === 'open' && inCount >= 2;
   const isConfirmed = ping.status === 'confirmed';
   const isActive = ping.status === 'open' || ping.status === 'voting';
@@ -148,7 +155,7 @@ export default function PingDetailScreen() {
         {/* Back header */}
         <View style={styles.navBar}>
           <TouchableOpacity
-            onPress={() => router.back()}
+            onPress={() => goBack()}
             style={styles.backBtn}
             accessibilityRole="button"
             accessibilityLabel="Go back"
@@ -166,6 +173,8 @@ export default function PingDetailScreen() {
               <Text style={styles.rsvpCount}>{inCount}/{totalCount} in</Text>
             </View>
           </GlassCard>
+
+          <WhoIsComing answers={memberAnswers(groupMembers, rsvps, ping.created_by)} />
 
           {/* RSVP button */}
           {!myRsvp && ping.status === 'open' && (
@@ -285,7 +294,7 @@ export default function PingDetailScreen() {
                 />
               ))}
 
-              {ping.status === 'voting' && myRsvp?.status === 'in' && (
+              {ping.status === 'voting' && isCreator && (
                 <TouchableOpacity
                   style={styles.suggestBtn}
                   onPress={() => router.push(`/suggest-place/${pingId}`)}
@@ -352,7 +361,7 @@ export default function PingDetailScreen() {
                 <Text style={styles.loadingPlacesText}>
                   No one has shared their location yet, so we can't suggest nearby places automatically.
                 </Text>
-                {myRsvp?.status === 'in' && (
+                {isCreator && (
                   <TouchableOpacity
                     style={[styles.suggestBtn, { marginTop: 8 }]}
                     onPress={() => router.push(`/suggest-place/${pingId}`)}
@@ -369,7 +378,7 @@ export default function PingDetailScreen() {
                 <Text style={styles.loadingPlacesText}>
                   No venues found nearby. Try suggesting one manually.
                 </Text>
-                {myRsvp?.status === 'in' && (
+                {isCreator && (
                   <TouchableOpacity
                     style={[styles.suggestBtn, { marginTop: 8 }]}
                     onPress={() => router.push(`/suggest-place/${pingId}`)}
@@ -417,6 +426,30 @@ export default function PingDetailScreen() {
         </ScrollView>
       </SafeAreaView>
     </View>
+  );
+}
+
+const ANSWER_LABEL: Record<AnswerStatus, string> = {
+  in: '✅ In',
+  maybe: '🤔 Maybe',
+  waiting: '⏳ No answer yet',
+  out: "❌ Can't make it",
+};
+
+function WhoIsComing({ answers }: { answers: ReturnType<typeof memberAnswers> }) {
+  if (!answers.length) return null;
+  return (
+    <GlassCard style={styles.section}>
+      <Text style={styles.sectionTitle}>Who's coming</Text>
+      {answers.map((a) => (
+        <View key={a.userId} style={styles.answerRow} accessibilityLabel={`${a.name}: ${ANSWER_LABEL[a.status]}`}>
+          <Text style={[styles.answerName, a.status === 'out' && styles.answerOut]} numberOfLines={1}>
+            {a.name}{a.isPinger ? ' · pinger' : ''}
+          </Text>
+          <Text style={[styles.answerStatus, a.status === 'out' && styles.answerOut]}>{ANSWER_LABEL[a.status]}</Text>
+        </View>
+      ))}
+    </GlassCard>
   );
 }
 
@@ -576,6 +609,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     backgroundColor: colors.surface,
   },
+  answerRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12 },
+  answerName: { flex: 1, fontSize: 15, color: colors.text },
+  answerStatus: { fontSize: 14, color: colors.textSecondary },
+  answerOut: { color: colors.textTertiary },
   outBanner: {
     gap: 8,
     padding: 16,

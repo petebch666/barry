@@ -3,7 +3,7 @@
 -- Requires: local Supabase stack running (npx supabase start)
 
 BEGIN;
-SELECT plan(97);
+SELECT plan(100);
 
 -- ─── Helpers ─────────────────────────────────────────────────
 
@@ -109,13 +109,29 @@ SELECT throws_ok(
   'non-member cannot insert RSVP'
 );
 
+-- ─── Test: only the pinger suggests places (027) ─────────────
+SELECT tests.authenticate_as('bob');
+SELECT throws_ok(
+  $$ INSERT INTO places (ping_id, name, latitude, longitude, source)
+     VALUES ('bbbbbbbb-0000-0000-0000-000000000001', 'Bob bar', 48.85, 2.35, 'manual') $$,
+  '42501', NULL,
+  'a member who is in but not the pinger cannot suggest a place'
+);
+SELECT tests.authenticate_as('alice');
+SELECT lives_ok(
+  $$ INSERT INTO places (ping_id, name, latitude, longitude, source, suggested_by)
+     VALUES ('bbbbbbbb-0000-0000-0000-000000000001', 'Le Bar', 48.8566, 2.3522, 'manual', auth.uid()) $$,
+  'the pinger can suggest a place'
+);
+SELECT throws_ok(
+  format($$ INSERT INTO places (ping_id, name, latitude, longitude, source, suggested_by)
+     VALUES ('bbbbbbbb-0000-0000-0000-000000000001', 'Spoofed', 48.85, 2.35, 'manual', %L) $$, tests.get_supabase_uid('bob')),
+  '42501', NULL,
+  'the pinger cannot attribute a suggestion to someone else'
+);
+
 -- ─── Test: vote UNIQUE constraint prevents double-voting ──────
 SELECT tests.authenticate_as('bob');
-
--- Add a place first (need to be "in" which we are from above)
-INSERT INTO places (ping_id, name, latitude, longitude, source)
-SELECT p.id, 'Le Bar', 48.8566, 2.3522, 'manual'
-FROM pings p WHERE p.message = 'Drinks tonight?';
 
 -- First vote
 INSERT INTO votes (ping_id, place_id, user_id)
@@ -124,9 +140,11 @@ FROM pings p, places pl
 WHERE p.message = 'Drinks tonight?' AND pl.name = 'Le Bar';
 
 -- Attempt to vote again for a different place (should fail due to UNIQUE)
+SELECT tests.authenticate_as_service_role();
 INSERT INTO places (ping_id, name, latitude, longitude, source)
 SELECT p.id, 'Le Restaurant', 48.86, 2.35, 'manual'
 FROM pings p WHERE p.message = 'Drinks tonight?';
+SELECT tests.authenticate_as('bob');
 
 SELECT throws_ok(
   $$ INSERT INTO votes (ping_id, place_id, user_id)
