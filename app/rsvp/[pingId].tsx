@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useState, type ComponentProps } from 'react';
 import {
-  View, Text, StyleSheet, TouchableOpacity, ActivityIndicator, ScrollView, Modal,
+  View, Text, TouchableOpacity, ActivityIndicator, ScrollView, Modal,
 } from 'react-native';
 import { showAlert } from '@/lib/alert';
 import { Stack, useLocalSearchParams } from 'expo-router';
@@ -10,29 +10,34 @@ import { SafeAreaProvider, SafeAreaView, useSafeAreaInsets } from 'react-native-
 import * as Location from 'expo-location';
 import { useUpsertRsvp } from '@/hooks/useRsvps';
 import { usePing } from '@/hooks/usePings';
-import { colors, radii } from '@/lib/theme';
+import { radii, makeStyles, useColors, type Palette } from '@/lib/theme';
+import { Icon } from '@/components/Icon';
 import type { RsvpStatus } from '@/schemas';
 import PinMapPicker from '@/components/PinMapPicker';
 import { GlassControl } from '@/components/GlassControl';
 import { GlassSurface } from '@/components/GlassSurface';
 
-const STATUS_OPTIONS: { value: RsvpStatus; label: string; emoji: string; color: string }[] = [
-  { value: 'in',    label: "I'm in!",       emoji: '✅', color: colors.success },
-  { value: 'maybe', label: 'Maybe',          emoji: '🤔', color: colors.warning },
-  { value: 'out',   label: "Can't make it", emoji: '❌', color: colors.error },
+type IconName = Pick<ComponentProps<typeof Icon>, 'sf' | 'md'>;
+
+const STATUS_OPTIONS: ({ value: RsvpStatus; label: string; color: keyof Palette } & IconName)[] = [
+  { value: 'in',    label: "I'm in!",       sf: 'checkmark.circle.fill', md: 'check_circle', color: 'success' },
+  { value: 'maybe', label: 'Maybe',         sf: 'questionmark.circle.fill', md: 'help', color: 'warning' },
+  { value: 'out',   label: "Can't make it", sf: 'xmark.circle.fill', md: 'cancel', color: 'error' },
 ];
 
 type LocationMode = 'gps' | 'pin' | 'none';
 
-const LOCATION_MODES: { value: LocationMode; label: string }[] = [
-  { value: 'gps',  label: '📍 Current location' },
-  { value: 'pin',  label: '📌 Set on map' },
-  { value: 'none', label: '🚫 No location' },
+const LOCATION_MODES: ({ value: LocationMode; label: string } & IconName)[] = [
+  { value: 'gps',  label: 'Current location', sf: 'location.fill', md: 'near_me' },
+  { value: 'pin',  label: 'Set on map',       sf: 'mappin', md: 'location_on' },
+  { value: 'none', label: 'No location',      sf: 'location.slash', md: 'location_off' },
 ];
 
 const DEFAULT_REGION = { latitude: 48.8566, longitude: 2.3522 };
 
 export default function RsvpModal() {
+  const styles = useStyles();
+  const colors = useColors();
   const { pingId } = useLocalSearchParams<{ pingId: string }>();
   const goBack = useGoBack({ pathname: '/(app)/(feed)/ping/[id]', params: { id: pingId } });
   const { data: ping } = usePing(pingId);
@@ -136,24 +141,28 @@ export default function RsvpModal() {
 
         {/* Status options — horizontal row */}
         <View style={styles.options}>
-          {STATUS_OPTIONS.map((opt) => (
+          {STATUS_OPTIONS.map((opt) => {
+            const color = colors[opt.color];
+            const isSelected = selected === opt.value;
+            return (
             <TouchableOpacity
               key={opt.value}
               style={[
                 styles.option,
-                selected === opt.value && { borderColor: opt.color, backgroundColor: opt.color + '22' },
+                isSelected && { borderColor: color, backgroundColor: color + '22' },
               ]}
               onPress={() => setSelected(opt.value)}
               accessibilityRole="radio"
               accessibilityLabel={opt.label}
               accessibilityState={{ checked: selected === opt.value }}
             >
-              <Text style={styles.optionEmoji}>{opt.emoji}</Text>
-              <Text style={[styles.optionLabel, selected === opt.value && { color: opt.color }]}>
+              <Icon sf={opt.sf} md={opt.md} size={22} color={isSelected ? color : colors.textSecondary} />
+              <Text style={[styles.optionLabel, isSelected && { color }]}>
                 {opt.label}
               </Text>
             </TouchableOpacity>
-          ))}
+            );
+          })}
         </View>
 
         {/* Location mode — horizontal row, only when 'in' */}
@@ -173,6 +182,12 @@ export default function RsvpModal() {
                   accessibilityLabel={mode.label}
                   accessibilityState={{ checked: locationMode === mode.value }}
                 >
+                  <Icon
+                    sf={mode.sf}
+                    md={mode.md}
+                    size={18}
+                    color={locationMode === mode.value ? colors.accent : colors.textSecondary}
+                  />
                   <Text style={[styles.locationOptionLabel, locationMode === mode.value && styles.locationOptionLabelActive]}>
                     {mode.label}
                   </Text>
@@ -192,7 +207,7 @@ export default function RsvpModal() {
           accessibilityLabel="Confirm RSVP"
         >
           {isPending ? (
-            <ActivityIndicator color={colors.text} />
+            <ActivityIndicator color={colors.onAccent} />
           ) : (
             <Text style={styles.submitText}>Confirm</Text>
           )}
@@ -246,6 +261,7 @@ function MapModalControls({ title, onCancel, onConfirm, confirmDisabled }: {
   onConfirm: () => void;
   confirmDisabled: boolean;
 }) {
+  const styles = useStyles();
   const insets = useSafeAreaInsets();
   return (
     <View style={[styles.mapControls, { top: insets.top + 8 }]} pointerEvents="box-none">
@@ -258,7 +274,7 @@ function MapModalControls({ title, onCancel, onConfirm, confirmDisabled }: {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   container: { flex: 1, backgroundColor: colors.bg },
   header: {
     flexDirection: 'row',
@@ -296,18 +312,17 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
   },
-  optionEmoji: { fontSize: 20 },
   optionLabel: { fontSize: 13, fontWeight: '600', color: colors.text, textAlign: 'center' },
 
   // Location section
   locationSection: { gap: 8 },
   locationSectionTitle: {
-    fontSize: 13, fontWeight: '600', color: colors.textSecondary,
-    textTransform: 'uppercase', letterSpacing: 0.5,
+    fontSize: 15, fontWeight: '600', color: colors.textSecondary,
   },
   locationRow: { flexDirection: 'row', gap: 8 },
   locationOption: {
     flex: 1,
+    gap: 6,
     alignItems: 'center',
     justifyContent: 'center',
     paddingVertical: 12,
@@ -330,7 +345,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   submitDisabled: { opacity: 0.5 },
-  submitText: { color: colors.text, fontSize: 17, fontWeight: '600' },
+  submitText: { color: colors.onAccent, fontSize: 17, fontWeight: '600' },
 
   // Map modal
   modalContainer: { flex: 1, backgroundColor: colors.bg },
@@ -350,8 +365,8 @@ const styles = StyleSheet.create({
     borderRadius: radii.pill,
     justifyContent: 'center',
   },
-  mapTitleFallback: { backgroundColor: 'rgba(28,28,30,0.92)' },
+  mapTitleFallback: { backgroundColor: colors.glassFallback },
   modalTitle: { fontSize: 17, fontWeight: '600', color: colors.text },
   modalLoading: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12 },
   modalLoadingText: { fontSize: 14, color: colors.textSecondary },
-});
+}));

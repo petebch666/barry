@@ -1,17 +1,20 @@
 import { useEffect } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
+import { View, Text, TouchableOpacity } from 'react-native';
 import type { ErrorBoundaryProps } from 'expo-router';
 import { reportError } from '@/lib/reportError';
-import { colors, radii } from '@/lib/theme';
+import { radii, makeStyles, useColors } from '@/lib/theme';
+import { Icon } from '@/components/Icon';
 
 export function ErrorScreen({ error, retry }: ErrorBoundaryProps) {
+  const styles = useStyles();
+  const colors = useColors();
   useEffect(() => {
     reportError(error, { boundary: 'root' });
   }, [error]);
 
   return (
     <View style={styles.container}>
-      <Text style={styles.icon}>◎</Text>
+      <Icon sf="exclamationmark.triangle" md="warning" size={40} color={colors.textTertiary} />
       <Text style={styles.title}>Something went wrong</Text>
       <Text style={styles.hint}>
         Barry hit an unexpected error. It has been noted; try again, and if it keeps happening, send us feedback from Settings.
@@ -23,7 +26,7 @@ export function ErrorScreen({ error, retry }: ErrorBoundaryProps) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   container: {
     flex: 1,
     alignItems: 'center',
@@ -32,7 +35,6 @@ const styles = StyleSheet.create({
     padding: 32,
     backgroundColor: colors.bg,
   },
-  icon: { fontSize: 40, color: colors.accent },
   title: { fontSize: 20, fontWeight: '700', color: colors.text },
   hint: { fontSize: 15, color: colors.textSecondary, textAlign: 'center', lineHeight: 21 },
   button: {
@@ -42,5 +44,5 @@ const styles = StyleSheet.create({
     borderRadius: radii.pill,
     backgroundColor: colors.accent,
   },
-  buttonText: { fontSize: 16, fontWeight: '600', color: colors.text },
-});
+  buttonText: { fontSize: 16, fontWeight: '600', color: colors.onAccent },
+}));

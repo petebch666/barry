@@ -1,8 +1,9 @@
-import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
+import { View, Text, TouchableOpacity } from 'react-native';
 import { useRouter } from 'expo-router';
-import { colors } from '@/lib/theme';
+import { makeStyles } from '@/lib/theme';
 
 export default function WelcomeScreen() {
+  const styles = useStyles();
   const router = useRouter();
 
   return (
@@ -25,7 +26,7 @@ export default function WelcomeScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   container: {
     flex: 1,
     backgroundColor: colors.bg,
@@ -53,5 +54,5 @@ const styles = StyleSheet.create({
     paddingVertical: 18,
     alignItems: 'center',
   },
-  buttonText: { color: colors.text, fontSize: 17, fontWeight: '700' },
-});
+  buttonText: { color: colors.onAccent, fontSize: 17, fontWeight: '700' },
+}));

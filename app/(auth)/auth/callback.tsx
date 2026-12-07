@@ -1,11 +1,13 @@
-import { View, Text, StyleSheet, ActivityIndicator, TouchableOpacity } from 'react-native';
+import { View, Text, ActivityIndicator, TouchableOpacity } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useExchangeAuthCode } from '@/hooks/useAuth';
-import { colors } from '@/lib/theme';
+import { makeStyles, useColors } from '@/lib/theme';
 
 // Opened from the sign-up confirmation email. Once the code becomes a
 // session, the root layout's route guard moves the user into the app.
 export default function AuthCallbackScreen() {
+  const styles = useStyles();
+  const colors = useColors();
   const router = useRouter();
   const { code, error_description: linkError } = useLocalSearchParams<{ code?: string; error_description?: string }>();
   const exchange = useExchangeAuthCode(code);
@@ -34,7 +36,7 @@ export default function AuthCallbackScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   container: {
     flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12, padding: 32,
     backgroundColor: colors.bg,
@@ -42,4 +44,4 @@ const styles = StyleSheet.create({
   title: { fontSize: 20, fontWeight: '700', color: colors.text },
   body: { fontSize: 15, color: colors.textSecondary, textAlign: 'center', lineHeight: 21 },
   link: { fontSize: 16, fontWeight: '600', color: colors.accent },
-});
+}));

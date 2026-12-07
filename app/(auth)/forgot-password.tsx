@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import {
-  View, Text, StyleSheet, TextInput, TouchableOpacity, ActivityIndicator,
+  View, Text, TextInput, TouchableOpacity, ActivityIndicator,
   KeyboardAvoidingView, Platform,
 } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
@@ -8,9 +8,12 @@ import { useGoBack } from '@/lib/navigation';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRequestPasswordReset } from '@/hooks/useAuth';
 import { EmailAuthSchema } from '@/schemas';
-import { colors, radii } from '@/lib/theme';
+import { radii, makeStyles, useColors } from '@/lib/theme';
+import { Icon } from '@/components/Icon';
 
 export default function ForgotPasswordScreen() {
+  const styles = useStyles();
+  const colors = useColors();
   const goBack = useGoBack('/(auth)/sign-in');
   const params = useLocalSearchParams<{ email?: string }>();
   const [email, setEmail] = useState(params.email ?? '');
@@ -36,7 +39,10 @@ export default function ForgotPasswordScreen() {
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <SafeAreaView style={styles.container}>
           <TouchableOpacity onPress={() => goBack()} accessibilityRole="button" accessibilityLabel="Back">
-            <Text style={styles.back}>‹ Back</Text>
+            <View style={styles.backRow}>
+              <Icon sf="chevron.left" md="arrow_back" size={17} color={colors.accent} />
+              <Text style={styles.back}>Back</Text>
+            </View>
           </TouchableOpacity>
 
           <Text style={styles.title}>Reset your password</Text>
@@ -69,7 +75,7 @@ export default function ForgotPasswordScreen() {
                 accessibilityRole="button"
                 accessibilityLabel="Send reset link"
               >
-                {isPending ? <ActivityIndicator color={colors.text} /> : <Text style={styles.buttonText}>Send link</Text>}
+                {isPending ? <ActivityIndicator color={colors.onAccent} /> : <Text style={styles.buttonText}>Send link</Text>}
               </TouchableOpacity>
             </>
           )}
@@ -79,14 +85,15 @@ export default function ForgotPasswordScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   root: { flex: 1, backgroundColor: colors.bg },
   container: { flex: 1, padding: 24, gap: 16 },
+  backRow: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 44 },
   back: { fontSize: 17, color: colors.accent, fontWeight: '500' },
   title: { fontSize: 26, fontWeight: '700', color: colors.text, marginTop: 16 },
   body: { fontSize: 15, color: colors.textSecondary, lineHeight: 21 },
   input: {
-    height: 50,
+    minHeight: 50,
     borderRadius: radii.sm,
     borderWidth: 1,
     borderColor: colors.border,
@@ -97,11 +104,11 @@ const styles = StyleSheet.create({
   },
   error: { fontSize: 13, color: colors.error },
   button: {
-    height: 50,
+    minHeight: 50,
     borderRadius: radii.pill,
     backgroundColor: colors.accent,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  buttonText: { fontSize: 16, fontWeight: '600', color: colors.text },
-});
+  buttonText: { fontSize: 16, fontWeight: '600', color: colors.onAccent },
+}));

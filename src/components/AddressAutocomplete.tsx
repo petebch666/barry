@@ -1,9 +1,8 @@
 import { useState, useRef, useEffect } from 'react';
 import {
-  View, Text, TextInput, TouchableOpacity, ActivityIndicator, StyleSheet,
-} from 'react-native';
+  View, Text, TextInput, TouchableOpacity, ActivityIndicator, } from 'react-native';
 import { searchAddress, type AddressSuggestion } from '@/utils/searchAddress';
-import { colors, radii } from '@/lib/theme';
+import { radii, makeStyles, useColors } from '@/lib/theme';
 
 const DEBOUNCE_MS = 300;
 
@@ -15,6 +14,8 @@ interface Props {
 }
 
 export function AddressAutocomplete({ value, onChangeText, onSelect, placeholder }: Props) {
+  const styles = useStyles();
+  const colors = useColors();
   const [suggestions, setSuggestions] = useState<AddressSuggestion[]>([]);
   const [isSearching, setIsSearching] = useState(false);
   const [showDropdown, setShowDropdown] = useState(false);
@@ -100,9 +101,9 @@ export function AddressAutocomplete({ value, onChangeText, onSelect, placeholder
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   input: {
-    backgroundColor: 'rgba(255,255,255,0.04)',
+    backgroundColor: colors.field,
     borderWidth: 1,
     borderColor: colors.border,
     borderRadius: radii.sm,
@@ -127,4 +128,4 @@ const styles = StyleSheet.create({
   },
   dropdownText: { fontSize: 14, color: colors.text },
   dropdownEmptyText: { fontSize: 13, color: colors.textTertiary },
-});
+}));

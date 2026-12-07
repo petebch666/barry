@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import { Platform, AppState, Appearance } from 'react-native';
+import { Platform, AppState } from 'react-native';
 import { Stack, useRouter, useSegments, type ErrorBoundaryProps } from 'expo-router';
-import { colors } from '@/lib/theme';
+import { useColors } from '@/lib/theme';
 import { focusManager, MutationCache, QueryCache, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { StatusBar } from 'expo-status-bar';
@@ -10,7 +10,7 @@ import { supabase } from '@/lib/supabase';
 import { usePushTokenRegistration } from '@/hooks/usePushToken';
 import type { Session } from '@supabase/supabase-js';
 import { reportError } from '@/lib/reportError';
-import { pushedScreen, sheetScreen } from '@/lib/headerOptions';
+import { useHeaderOptions } from '@/lib/headerOptions';
 import { ErrorScreen } from '@/components/ErrorScreen';
 
 // Show notifications as banners while the app is in the foreground
@@ -49,10 +49,6 @@ export function ErrorBoundary(props: ErrorBoundaryProps) {
 // iOS/Android. While Barry is in the background its realtime connection drops
 // and misses events (a vote, a confirmed place), so treat coming back to the
 // foreground as focus and refetch then.
-// Dark only until phase 3 brings light mode: native bars and sheets follow the
-// system appearance, and the screens' colours are still the dark palette.
-if (Platform.OS !== 'web') Appearance.setColorScheme('dark');
-
 function useRefetchOnForeground() {
   useEffect(() => {
     if (Platform.OS === 'web') return;
@@ -68,7 +64,7 @@ export default function RootLayout() {
   return (
     <QueryClientProvider client={queryClient}>
       <GestureHandlerRootView style={{ flex: 1 }}>
-        <StatusBar style="light" />
+        <StatusBar style="auto" />
         <AuthGate />
       </GestureHandlerRootView>
     </QueryClientProvider>
@@ -81,6 +77,8 @@ export default function RootLayout() {
  * from notification banners.
  */
 function AuthGate() {
+  const colors = useColors();
+  const { pushedScreen, sheetScreen } = useHeaderOptions();
   const [session, setSession] = useState<Session | null>(null);
   const [initialized, setInitialized] = useState(false);
   const router = useRouter();

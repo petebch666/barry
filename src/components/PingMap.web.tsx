@@ -1,6 +1,7 @@
 import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { GlassSurface } from '@/components/GlassSurface';
+import { useColors } from '@/lib/theme';
 
 interface PingMapProps {
   barycenter: { latitude: number; longitude: number };
@@ -57,6 +58,7 @@ function buildHtml(
 }
 
 export default function PingMap({ barycenter, memberLocations, places }: PingMapProps) {
+  const colors = useColors();
   return (
     <View style={styles.wrapper}>
       {React.createElement('iframe', {
@@ -65,9 +67,9 @@ export default function PingMap({ barycenter, memberLocations, places }: PingMap
         title: 'Map',
       })}
       {/* A legend for the purple marker; glass because it floats over the map. */}
-      <GlassSurface style={styles.label} fallbackStyle={styles.labelFallback} pointerEvents="none">
+      <GlassSurface style={styles.label} fallbackStyle={{ backgroundColor: colors.glassFallback }} pointerEvents="none">
         <View style={styles.legendDot} />
-        <Text style={styles.labelText}>Meeting point</Text>
+        <Text style={[styles.labelText, { color: colors.text }]}>Meeting point</Text>
       </GlassSurface>
     </View>
   );
@@ -86,7 +88,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 5,
   },
-  labelFallback: { backgroundColor: 'rgba(0,0,0,0.6)' },
   legendDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: '#7C3AED' },
-  labelText: { color: '#FFF', fontSize: 12, fontWeight: '600' },
+  labelText: { fontSize: 12, fontWeight: '600' },
 });

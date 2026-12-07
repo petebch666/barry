@@ -1,12 +1,12 @@
-import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
-import { colors } from '@/lib/theme';
+import { View, Text, TouchableOpacity } from 'react-native';
+import { makeStyles, useColors, type Palette } from '@/lib/theme';
 import type { PlaceRatingValue } from '@/schemas';
 
-const RATING_COLOR: Record<PlaceRatingValue, string> = {
-  loved_it: colors.success,
-  it_was_fine: colors.warning,
-  not_for_me: colors.error,
-  want_to_try: colors.accent,
+const RATING_COLOR: Record<PlaceRatingValue, keyof Palette> = {
+  loved_it: 'success',
+  it_was_fine: 'warning',
+  not_for_me: 'error',
+  want_to_try: 'accent',
 };
 
 const RATING_LABEL: Record<PlaceRatingValue, string> = {
@@ -26,7 +26,9 @@ interface RatingPillProps {
 }
 
 export function RatingPill({ rating, count, selected, onPress }: RatingPillProps) {
-  const color = RATING_COLOR[rating];
+  const colors = useColors();
+  const styles = useStyles();
+  const color = colors[RATING_COLOR[rating]];
   const content = (
     <View style={[styles.chip, selected && { backgroundColor: color + '28' }]}>
       <View style={[styles.dot, { backgroundColor: color }]} />
@@ -50,7 +52,7 @@ export function RatingPill({ rating, count, selected, onPress }: RatingPillProps
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   chip: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -61,4 +63,4 @@ const styles = StyleSheet.create({
   },
   dot: { width: 5, height: 5, borderRadius: 3 },
   label: { fontSize: 12, fontWeight: '600' },
-});
+}));

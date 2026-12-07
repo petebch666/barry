@@ -1,7 +1,6 @@
 import {
   View,
   Text,
-  StyleSheet,
   FlatList,
   TouchableOpacity,
   ActivityIndicator,
@@ -14,7 +13,7 @@ import { ScreenScroll } from '@/components/ScreenScroll';
 import { useGroupMembers, useUpdateMemberRole, useRemoveMember } from '@/hooks/useGroups';
 import { useProfile } from '@/hooks/useProfile';
 import { Card } from '@/components/Card';
-import { colors } from '@/lib/theme';
+import { makeStyles, useColors } from '@/lib/theme';
 
 type Member = {
   user_id: string;
@@ -24,6 +23,8 @@ type Member = {
 };
 
 export default function MembersScreen() {
+  const styles = useStyles();
+  const colors = useColors();
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
 
@@ -176,7 +177,7 @@ export default function MembersScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   root: { flex: 1, backgroundColor: colors.bg },
   container: { flex: 1 },
   navBar: {
@@ -242,4 +243,4 @@ const styles = StyleSheet.create({
   actionBtnDanger: { borderColor: colors.error + '60' },
   actionBtnText: { fontSize: 13, fontWeight: '600', color: colors.textSecondary },
   actionBtnTextDanger: { color: colors.error },
-});
+}));

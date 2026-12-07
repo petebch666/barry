@@ -2,7 +2,6 @@ import { useState } from 'react';
 import {
   View,
   Text,
-  StyleSheet,
   TouchableOpacity,
   ActivityIndicator,
   TextInput,
@@ -19,10 +18,13 @@ import { useGroups, useJoinGroup } from '@/hooks/useGroups';
 import { deregisterPushToken } from '@/hooks/usePushToken';
 import { Card } from '@/components/Card';
 import { Button } from '@/components/Button';
-import { colors, radii } from '@/lib/theme';
+import { radii, makeStyles, useColors } from '@/lib/theme';
+import { Icon } from '@/components/Icon';
 import type { Group } from '@/schemas';
 
 export default function ProfileScreen() {
+  const styles = useStyles();
+  const colors = useColors();
   const router = useRouter();
   const { data: profile, isLoading: profileLoading } = useProfile();
   const { data: groups = [], isLoading: groupsLoading, isError: groupsError, refetch: refetchGroups } = useGroups();
@@ -197,7 +199,7 @@ export default function ProfileScreen() {
                   ? 'No places saved yet'
                   : `You have saved ${savedPlaces.length} place${savedPlaces.length === 1 ? '' : 's'}`}
               </Text>
-              <Text style={styles.chevron}>›</Text>
+              <Icon sf="chevron.right" md="chevron_right" size={14} color={colors.textTertiary} />
             </Card>
           </TouchableOpacity>
         )}
@@ -211,7 +213,7 @@ export default function ProfileScreen() {
             accessibilityLabel="Settings"
           >
             <Text style={styles.menuRowText}>Settings</Text>
-            <Text style={styles.chevron}>›</Text>
+            <Icon sf="chevron.right" md="chevron_right" size={14} color={colors.textTertiary} />
           </TouchableOpacity>
 
           <Button
@@ -265,6 +267,8 @@ export default function ProfileScreen() {
 }
 
 function GroupRow({ group }: { group: Group }) {
+  const styles = useStyles();
+  const colors = useColors();
   const router = useRouter();
   const initial = group.name[0]?.toUpperCase() ?? '?';
   return (
@@ -284,13 +288,13 @@ function GroupRow({ group }: { group: Group }) {
             <Text style={styles.groupDesc} numberOfLines={1}>{group.description}</Text>
           ) : null}
         </View>
-        <Text style={styles.chevron}>›</Text>
+        <Icon sf="chevron.right" md="chevron_right" size={14} color={colors.textTertiary} />
       </Card>
     </TouchableOpacity>
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   root: { flex: 1, backgroundColor: colors.bg },
   container: { flex: 1 },
   scroll: {
@@ -311,7 +315,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  avatarInitials: { color: colors.text, fontSize: 20, fontWeight: '700' },
+  avatarInitials: { color: colors.onAccent, fontSize: 20, fontWeight: '700' },
   nameBlock: { flex: 1 },
   displayName: { fontSize: 20, fontWeight: '700', color: colors.text },
   editHint: { fontSize: 12, color: colors.textTertiary, marginTop: 2 },
@@ -341,13 +345,13 @@ const styles = StyleSheet.create({
   },
   sectionBtnPrimary: { backgroundColor: colors.accent, borderColor: colors.accent },
   sectionBtnText: { fontSize: 14, fontWeight: '600', color: colors.textSecondary },
-  sectionBtnTextPrimary: { color: colors.text },
+  sectionBtnTextPrimary: { color: colors.onAccent },
 
   groupsList: { gap: 8 },
   groupRow: { flexDirection: 'row', alignItems: 'center', padding: 14, gap: 12 },
   groupAvatar: {
     width: 38,
-    height: 38,
+    minHeight: 38,
     borderRadius: 19,
     backgroundColor: colors.accentSoft,
     alignItems: 'center',
@@ -357,7 +361,6 @@ const styles = StyleSheet.create({
   groupInfo: { flex: 1 },
   groupName: { fontSize: 16, fontWeight: '600', color: colors.text },
   groupDesc: { fontSize: 13, color: colors.textSecondary, marginTop: 2 },
-  chevron: { fontSize: 20, color: colors.textTertiary },
 
   placesSummaryCard: {
     flexDirection: 'row',
@@ -391,7 +394,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     padding: 32,
-    backgroundColor: 'rgba(0,0,0,0.6)',
+    backgroundColor: colors.scrim,
   },
   modalBox: {
     width: '100%',
@@ -404,11 +407,11 @@ const styles = StyleSheet.create({
   modalContent: { position: 'relative', gap: 14 },
   modalTitle: { fontSize: 20, fontWeight: '700', color: colors.text },
   codeInput: {
-    height: 50,
+    minHeight: 50,
     borderRadius: 12,
     borderWidth: 1,
     borderColor: colors.border,
-    backgroundColor: 'rgba(255,255,255,0.04)',
+    backgroundColor: colors.field,
     paddingHorizontal: 16,
     fontSize: 20,
     color: colors.text,
@@ -422,4 +425,4 @@ const styles = StyleSheet.create({
     color: colors.textSecondary,
     fontWeight: '500',
   },
-});
+}));

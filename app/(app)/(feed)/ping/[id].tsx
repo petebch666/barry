@@ -1,5 +1,5 @@
-import { useState, useEffect } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator } from 'react-native';
+import { useState, useEffect, type ComponentProps } from 'react';
+import { View, Text, ScrollView, TouchableOpacity, ActivityIndicator } from 'react-native';
 import { LoadError } from '@/components/LoadError';
 import { confirmAction, showAlert } from '@/lib/alert';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
@@ -17,7 +17,8 @@ import { openDirections } from '@/utils/openDirections';
 import { Card } from '@/components/Card';
 import { Button } from '@/components/Button';
 import { Badge } from '@/components/Badge';
-import { colors } from '@/lib/theme';
+import { makeStyles, useColors, type Palette } from '@/lib/theme';
+import { Icon } from '@/components/Icon';
 import PingMap from '@/components/PingMap';
 import { MapErrorBoundary } from '@/components/MapErrorBoundary';
 import type { Place } from '@/schemas';
@@ -31,6 +32,8 @@ function formatCountdown(deadline: string): string {
 }
 
 export default function PingDetailScreen() {
+  const styles = useStyles();
+  const colors = useColors();
   const { id: pingId } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
 
@@ -160,7 +163,7 @@ export default function PingDetailScreen() {
         {/* RSVP button */}
         {!myRsvp && ping.status === 'open' && (
           <Button
-            label="Are you in? →"
+            label="Are you in?"
             onPress={() => router.push(`/rsvp/${pingId}`)}
             accessibilityLabel="Respond to this ping"
           />
@@ -189,7 +192,7 @@ export default function PingDetailScreen() {
               {ping.status === 'voting' ? 'Rejoin to vote on a place.' : 'Changed your mind? You can still join.'}
             </Text>
             <Button
-              label="I'm in after all →"
+              label="I'm in after all"
               onPress={() => router.push(`/rsvp/${pingId}`)}
               accessibilityLabel="Rejoin this ping"
             />
@@ -199,7 +202,7 @@ export default function PingDetailScreen() {
         {/* Location nudge — shown when user is 'in' but hasn't shared location yet */}
         {myRsvp?.status === 'in' && !myRsvp.latitude && ping.status === 'open' && (
           <Button
-            label="Share your location →"
+            label="Share your location"
             onPress={() => router.push(`/rsvp/${pingId}`)}
             accessibilityLabel="Share your location to help compute the meeting point"
           />
@@ -228,7 +231,7 @@ export default function PingDetailScreen() {
         {/* Start voting */}
         {isCreator && canStartVoting && (
           <Button
-            label={isStartingVoting ? '' : 'Find places & vote →'}
+            label={isStartingVoting ? '' : 'Find places & vote'}
             loading={isStartingVoting}
             onPress={() => startVoting(pingId)}
             accessibilityLabel="Find places and start voting"
@@ -297,14 +300,14 @@ export default function PingDetailScreen() {
                 {isRequestingMorePlaces ? (
                   <ActivityIndicator color={colors.textSecondary} />
                 ) : (
-                  <Text style={styles.suggestBtnText}>Find more places →</Text>
+                  <Text style={styles.suggestBtnText}>Find more places</Text>
                 )}
               </TouchableOpacity>
             )}
 
             {isConfirmed && myRsvp?.status === 'in' && !outcomeLoading && (
               myOutcome ? (
-                <Text style={styles.outcomeThanks}>Thanks for rating this meetup {myOutcome === 'up' ? '👍' : '👎'}</Text>
+                <Text style={styles.outcomeThanks}>Thanks for rating this meetup</Text>
               ) : (
                 <View style={styles.outcomeCard}>
                   <Text style={styles.outcomeTitle}>How did choosing the place go?</Text>
@@ -317,7 +320,12 @@ export default function PingDetailScreen() {
                         accessibilityRole="button"
                         accessibilityLabel={value === 'up' ? 'It went well' : 'It went badly'}
                       >
-                        <Text style={styles.outcomeEmoji}>{value === 'up' ? '👍' : '👎'}</Text>
+                        <Icon
+                          sf={value === 'up' ? 'hand.thumbsup.fill' : 'hand.thumbsdown.fill'}
+                          md={value === 'up' ? 'thumb_up' : 'thumb_down'}
+                          size={24}
+                          color={value === 'up' ? colors.success : colors.error}
+                        />
                       </TouchableOpacity>
                     ))}
                   </View>
@@ -409,24 +417,29 @@ export default function PingDetailScreen() {
   );
 }
 
-const ANSWER_LABEL: Record<AnswerStatus, string> = {
-  in: '✅ In',
-  maybe: '🤔 Maybe',
-  waiting: '⏳ No answer yet',
-  out: "❌ Can't make it",
+const ANSWER: Record<AnswerStatus, { label: string; color: keyof Palette } & Pick<ComponentProps<typeof Icon>, 'sf' | 'md'>> = {
+  in: { label: 'In', sf: 'checkmark.circle.fill', md: 'check_circle', color: 'success' },
+  maybe: { label: 'Maybe', sf: 'questionmark.circle.fill', md: 'help', color: 'warning' },
+  waiting: { label: 'No answer yet', sf: 'clock', md: 'schedule', color: 'textTertiary' },
+  out: { label: "Can't make it", sf: 'xmark.circle.fill', md: 'cancel', color: 'textTertiary' },
 };
 
 function WhoIsComing({ answers }: { answers: ReturnType<typeof memberAnswers> }) {
+  const styles = useStyles();
+  const colors = useColors();
   if (!answers.length) return null;
   return (
     <Card style={styles.section}>
       <Text style={styles.sectionTitle}>Who's coming</Text>
       {answers.map((a) => (
-        <View key={a.userId} style={styles.answerRow} accessibilityLabel={`${a.name}: ${ANSWER_LABEL[a.status]}`}>
+        <View key={a.userId} style={styles.answerRow} accessible accessibilityLabel={`${a.name}: ${ANSWER[a.status].label}`}>
           <Text style={[styles.answerName, a.status === 'out' && styles.answerOut]} numberOfLines={1}>
             {a.name}{a.isPinger ? ' · pinger' : ''}
           </Text>
-          <Text style={[styles.answerStatus, a.status === 'out' && styles.answerOut]}>{ANSWER_LABEL[a.status]}</Text>
+          <View style={styles.answerStatusRow}>
+            <Icon sf={ANSWER[a.status].sf} md={ANSWER[a.status].md} size={15} color={colors[ANSWER[a.status].color]} />
+            <Text style={[styles.answerStatus, a.status === 'out' && styles.answerOut]}>{ANSWER[a.status].label}</Text>
+          </View>
         </View>
       ))}
     </Card>
@@ -447,6 +460,8 @@ function PlaceCard({
   isCasting: boolean;
   onSave: () => Promise<void>;
 }) {
+  const styles = useStyles();
+  const colors = useColors();
   const [saved, setSaved] = useState(false);
   const [saving, setSaving] = useState(false);
 
@@ -483,10 +498,16 @@ function PlaceCard({
               </Text>
             )}
             {place.rating != null && (
-              <Text style={styles.placeMetaText}>⭐ {place.rating.toFixed(1)}</Text>
+              <View style={styles.placeMetaItem}>
+                <Icon sf="star.fill" md="star" size={12} color={colors.warning} />
+                <Text style={styles.placeMetaText}>{place.rating.toFixed(1)}</Text>
+              </View>
             )}
             {place.source === 'manual' && (
-              <Text style={styles.placeMetaText}>✋ suggested</Text>
+              <View style={styles.placeMetaItem}>
+                <Icon sf="hand.raised.fill" md="front_hand" size={12} color={colors.textTertiary} />
+                <Text style={styles.placeMetaText}>suggested</Text>
+              </View>
             )}
           </View>
         </View>
@@ -499,15 +520,17 @@ function PlaceCard({
             accessibilityRole="button"
             accessibilityLabel={isMyVote ? `Voted for ${place.name}` : `Vote for ${place.name}`}
           >
+            {isMyVote && <Icon sf="checkmark" md="check" size={13} color={colors.onAccent} />}
             <Text style={[styles.voteBtnText, isMyVote && styles.voteBtnTextActive]}>
-              {isMyVote ? '✓ Voted' : 'Vote'}
+              {isMyVote ? 'Voted' : 'Vote'}
             </Text>
           </TouchableOpacity>
         )}
 
         {isConfirmed && (
           <View style={styles.confirmedBadge}>
-            <Text style={styles.confirmedText}>✓ Yes!</Text>
+            <Icon sf="checkmark" md="check" size={13} color={colors.success} />
+            <Text style={styles.confirmedText}>Yes!</Text>
           </View>
         )}
       </View>
@@ -531,9 +554,12 @@ function PlaceCard({
           {saving ? (
             <ActivityIndicator size="small" color={colors.accent} />
           ) : (
-            <Text style={[styles.saveIcon, saved && styles.saveIconSaved]}>
-              {saved ? '♥' : '♡'}
-            </Text>
+            <Icon
+              sf={saved ? 'heart.fill' : 'heart'}
+              md={saved ? 'favorite' : 'favorite_border'}
+              size={20}
+              color={saved ? colors.error : colors.textTertiary}
+            />
           )}
         </TouchableOpacity>
       </View>
@@ -545,14 +571,15 @@ function PlaceCard({
           accessibilityRole="button"
           accessibilityLabel={`Get directions to ${place.name}`}
         >
-          <Text style={styles.directionsBtnText}>Get directions →</Text>
+          <Icon sf="arrow.triangle.turn.up.right.diamond.fill" md="directions" size={16} color={colors.accent} />
+          <Text style={styles.directionsBtnText}>Get directions</Text>
         </TouchableOpacity>
       )}
     </Card>
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   root: { flex: 1, backgroundColor: colors.bg },
   safeArea: { flex: 1 },
   navBar: {
@@ -591,6 +618,7 @@ const styles = StyleSheet.create({
   },
   answerRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12 },
   answerName: { flex: 1, fontSize: 15, color: colors.text },
+  answerStatusRow: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   answerStatus: { fontSize: 14, color: colors.textSecondary },
   answerOut: { color: colors.textTertiary },
   outBanner: {
@@ -616,14 +644,13 @@ const styles = StyleSheet.create({
   outcomeRow: { flexDirection: 'row', gap: 16 },
   outcomeBtn: {
     width: 64,
-    height: 48,
+    minHeight: 48,
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: 12,
     borderWidth: 1,
     borderColor: colors.border,
   },
-  outcomeEmoji: { fontSize: 24 },
   outcomeThanks: { fontSize: 14, color: colors.textSecondary, textAlign: 'center' },
   suggestBtnText: { fontSize: 15, fontWeight: '500', color: colors.textSecondary },
   placeCard: { padding: 14, gap: 8 },
@@ -633,8 +660,12 @@ const styles = StyleSheet.create({
   placeName: { fontSize: 16, fontWeight: '600', color: colors.text },
   placeAddress: { fontSize: 13, color: colors.textSecondary },
   placeMeta: { flexDirection: 'row', gap: 10, marginTop: 4 },
+  placeMetaItem: { flexDirection: 'row', alignItems: 'center', gap: 3 },
   placeMetaText: { fontSize: 12, color: colors.textTertiary },
   voteBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
     borderWidth: 1.5,
     borderColor: colors.accent,
     borderRadius: 8,
@@ -643,8 +674,11 @@ const styles = StyleSheet.create({
   },
   voteBtnActive: { backgroundColor: colors.accent },
   voteBtnText: { fontSize: 14, fontWeight: '600', color: colors.accent },
-  voteBtnTextActive: { color: colors.text },
+  voteBtnTextActive: { color: colors.onAccent },
   confirmedBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
     backgroundColor: colors.success + '28',
     borderRadius: 8,
     paddingHorizontal: 10,
@@ -653,7 +687,7 @@ const styles = StyleSheet.create({
   confirmedText: { fontSize: 13, fontWeight: '600', color: colors.success },
   voteBar: {
     height: 3,
-    backgroundColor: 'rgba(255,255,255,0.08)',
+    backgroundColor: colors.surfaceHigh,
     borderRadius: 2,
     overflow: 'hidden',
   },
@@ -664,10 +698,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   voteCount: { fontSize: 12, color: colors.textTertiary },
-  saveIcon: { fontSize: 20, color: colors.textTertiary },
-  saveIconSaved: { color: colors.error },
   directionsBtn: {
     marginTop: 8,
+    flexDirection: 'row',
+    gap: 6,
+    justifyContent: 'center',
     backgroundColor: colors.accentSoft,
     borderRadius: 8,
     paddingVertical: 10,
@@ -682,4 +717,4 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   dangerBtnText: { fontSize: 15, fontWeight: '500', color: colors.error },
-});
+}));

@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import {
-  View, Text, StyleSheet, TextInput, TouchableOpacity, 
+  View, Text, TextInput, TouchableOpacity, 
   KeyboardAvoidingView, Platform, ScrollView,
 } from 'react-native';
 import { showAlert } from '@/lib/alert';
@@ -13,11 +13,13 @@ import { usePing } from '@/hooks/usePings';
 import { useGroupFavoritePlaces } from '@/hooks/useFavoritePlaces';
 import { Card } from '@/components/Card';
 import { AddressAutocomplete } from '@/components/AddressAutocomplete';
-import { colors, radii } from '@/lib/theme';
+import { radii, makeStyles, useColors } from '@/lib/theme';
 
 type Mode = 'favorites' | 'manual';
 
 export default function SuggestPlaceModal() {
+  const styles = useStyles();
+  const colors = useColors();
   const { pingId } = useLocalSearchParams<{ pingId: string }>();
   const goBack = useGoBack({ pathname: '/(app)/(feed)/ping/[id]', params: { id: pingId } });
   const { mutateAsync: suggestPlace, isPending } = useSuggestPlace();
@@ -196,7 +198,7 @@ export default function SuggestPlaceModal() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   container: { flex: 1, backgroundColor: colors.bg },
   header: {
     flexDirection: 'row',
@@ -221,7 +223,7 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     backgroundColor: colors.surface,
   },
-  modeChipActive: { borderColor: colors.accent, backgroundColor: 'rgba(124,58,237,0.20)' },
+  modeChipActive: { borderColor: colors.accent, backgroundColor: colors.accentSoft },
   modeChipText: { fontSize: 14, fontWeight: '600', color: colors.textSecondary },
   modeChipTextActive: { color: colors.accent },
   favoriteRow: { padding: 14, gap: 4 },
@@ -240,16 +242,14 @@ const styles = StyleSheet.create({
   },
   tip: { fontSize: 13, color: colors.textSecondary, lineHeight: 18 },
   label: {
-    fontSize: 13,
+    fontSize: 15,
     fontWeight: '600',
     color: colors.textSecondary,
     marginTop: 16,
     marginBottom: 4,
-    textTransform: 'uppercase',
-    letterSpacing: 0.5,
   },
   input: {
-    backgroundColor: 'rgba(255,255,255,0.04)',
+    backgroundColor: colors.field,
     borderWidth: 1,
     borderColor: colors.border,
     borderRadius: radii.sm,
@@ -258,4 +258,4 @@ const styles = StyleSheet.create({
     fontSize: 16,
     color: colors.text,
   },
-});
+}));

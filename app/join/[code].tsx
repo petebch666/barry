@@ -1,14 +1,15 @@
 import { useEffect } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
+import { View, Text, TouchableOpacity } from 'react-native';
 import { showAlert } from '@/lib/alert';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useGroupByInviteCode, useJoinGroup } from '@/hooks/useGroups';
 import { Card } from '@/components/Card';
 import { Button } from '@/components/Button';
-import { colors } from '@/lib/theme';
+import { makeStyles } from '@/lib/theme';
 
 export default function JoinGroupScreen() {
+  const styles = useStyles();
   const { code } = useLocalSearchParams<{ code: string }>();
   const router = useRouter();
 
@@ -83,7 +84,7 @@ export default function JoinGroupScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   root: { flex: 1, backgroundColor: colors.bg, justifyContent: 'center', alignItems: 'center' },
   container: { flex: 1, width: '100%' },
   content: { flex: 1, paddingHorizontal: 28, justifyContent: 'center', gap: 20 },
@@ -106,4 +107,4 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     fontWeight: '500',
   },
-});
+}));

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import {
-  View, Text, StyleSheet, TextInput, 
+  View, Text, TextInput, 
   KeyboardAvoidingView, Platform,
 } from 'react-native';
 import { Stack } from 'expo-router';
@@ -10,9 +10,10 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useChangePassword } from '@/hooks/useAuth';
 import { showAlert } from '@/lib/alert';
 import { ChangePasswordSchema } from '@/schemas';
-import { colors, radii } from '@/lib/theme';
+import { radii, makeStyles } from '@/lib/theme';
 
 export default function ChangePasswordModal() {
+  const styles = useStyles();
   const goBack = useGoBack('/(app)/(profile)/settings');
   const [current, setCurrent] = useState('');
   const [next, setNext] = useState('');
@@ -75,7 +76,7 @@ export default function ChangePasswordModal() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   root: { flex: 1, backgroundColor: colors.bg },
   container: { flex: 1 },
   navBar: {
@@ -104,4 +105,4 @@ const styles = StyleSheet.create({
   },
   hint: { fontSize: 13, color: colors.textTertiary, marginTop: 6 },
   error: { fontSize: 14, color: colors.error, marginTop: 16 },
-});
+}));

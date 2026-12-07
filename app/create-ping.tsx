@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import {
-  View, Text, StyleSheet, TextInput, TouchableOpacity,
+  View, Text, TextInput, TouchableOpacity,
   KeyboardAvoidingView, Platform, ScrollView,
 } from 'react-native';
 import { showAlert } from '@/lib/alert';
@@ -10,7 +10,7 @@ import { useGoBack } from '@/lib/navigation';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useCreatePing } from '@/hooks/usePings';
 import { useGroups } from '@/hooks/useGroups';
-import { colors, radii } from '@/lib/theme';
+import { radii, makeStyles, useColors } from '@/lib/theme';
 import type { Group } from '@/schemas';
 
 const VOTE_TIMER_OPTIONS: { label: string; value: number | null }[] = [
@@ -22,6 +22,8 @@ const VOTE_TIMER_OPTIONS: { label: string; value: number | null }[] = [
 ];
 
 export default function CreatePingModal() {
+  const styles = useStyles();
+  const colors = useColors();
   const router = useRouter();
   const goBack = useGoBack('/(app)/(feed)');
   const { data: groups, isLoading: groupsLoading } = useGroups();
@@ -82,7 +84,7 @@ export default function CreatePingModal() {
                 accessibilityRole="button"
                 accessibilityLabel="Create your first group"
               >
-                <Text style={styles.noGroupBtnText}>Create your first group →</Text>
+                <Text style={styles.noGroupBtnText}>Create your first group</Text>
               </TouchableOpacity>
             </View>
           ) : (
@@ -169,7 +171,7 @@ export default function CreatePingModal() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   container: { flex: 1, backgroundColor: colors.bg },
   header: {
     flexDirection: 'row',
@@ -186,13 +188,11 @@ const styles = StyleSheet.create({
   sendDisabled: { color: colors.textTertiary },
   form: { padding: 20, gap: 6 },
   label: {
-    fontSize: 13,
+    fontSize: 15,
     fontWeight: '600',
     color: colors.textSecondary,
     marginTop: 16,
     marginBottom: 8,
-    textTransform: 'uppercase',
-    letterSpacing: 0.5,
   },
   groupList: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   groupChip: {
@@ -229,10 +229,10 @@ const styles = StyleSheet.create({
   noGroupBtnText: {
     fontSize: 14,
     fontWeight: '600',
-    color: colors.text,
+    color: colors.onAccent,
   },
   input: {
-    backgroundColor: 'rgba(255,255,255,0.08)',
+    backgroundColor: colors.field,
     borderWidth: 1,
     borderColor: colors.border,
     borderRadius: radii.sm,
@@ -241,7 +241,7 @@ const styles = StyleSheet.create({
     fontSize: 16,
     color: colors.text,
   },
-  inputMultiline: { height: 100, textAlignVertical: 'top' },
+  inputMultiline: { minHeight: 100, textAlignVertical: 'top' },
   hint: { fontSize: 12, color: colors.textTertiary, alignSelf: 'flex-end' },
   summary: {
     marginTop: 20,
@@ -253,4 +253,4 @@ const styles = StyleSheet.create({
   },
   summaryText: { fontSize: 14, color: colors.textSecondary, lineHeight: 20 },
   summaryBold: { fontWeight: '600', color: colors.text },
-});
+}));
