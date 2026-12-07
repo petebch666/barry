@@ -36,7 +36,7 @@ barry/                 ← git root and Expo project root (run all commands here
 
 ### Security (non-negotiable)
 - The **service role key** must never appear in any client-side file. It lives only in Edge Function env vars.
-- **RLS must be enabled** on every new table. Add policies to `supabase/migrations/002_rls_policies.sql`.
+- **RLS must be enabled** on every new table, with its policies in the same new numbered migration (see `028_time_suggestions.sql`).
 - **Place data is OpenStreetMap only**: Geoapify first (server-side key `GEOAPIFY_API_KEY`), then Overpass and Nominatim as fallbacks, all in `supabase/functions/_shared/osm.ts`. Do not add Google Places API calls.
 - **`flowType: 'pkce'`** must remain set in `src/lib/supabase.ts`. Do not change auth flow.
 - Location data (`rsvps.latitude`, `rsvps.longitude`) must not be persisted beyond ping lifecycle — the pg_cron nullification in `supabase/migrations/003_triggers.sql` is load-bearing.
@@ -71,7 +71,7 @@ Build with `eas build --platform android --profile development` for a sideloadab
 
 ## Edge Functions
 
-Edge Functions live in `supabase/functions/`. They are triggered by Supabase DB Webhooks — the client **never calls them directly**.
+Edge Functions live in `supabase/functions/`. They are called by database triggers (`call_edge_function()`, migration 022) or cron — the client **never calls them directly**.
 
 Each function receives the full DB row in `req.json()` as `{ record, old_record, type, table, schema }`. Always validate this payload with Zod before processing.
 
