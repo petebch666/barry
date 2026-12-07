@@ -1,11 +1,10 @@
 import {
   TouchableOpacity,
   Text,
-  StyleSheet,
   ActivityIndicator,
   type TouchableOpacityProps,
 } from 'react-native';
-import { colors, radii } from '@/lib/theme';
+import { radii, makeStyles, useColors } from '@/lib/theme';
 
 interface ButtonProps extends TouchableOpacityProps {
   label: string;
@@ -23,6 +22,8 @@ export function Button({
   disabled,
   ...props
 }: ButtonProps) {
+  const styles = useStyles();
+  const colors = useColors();
   const isPrimary = variant === 'primary';
   const isDanger = variant === 'danger';
   const isGhost = variant === 'ghost';
@@ -43,28 +44,29 @@ export function Button({
       {...props}
     >
       {loading ? (
-        <ActivityIndicator color="#FFFFFF" />
+        <ActivityIndicator color={isGhost ? colors.text : colors.onAccent} />
       ) : (
-        <Text style={[styles.label, size === 'sm' && styles.labelSm]}>{label}</Text>
+        <Text style={[styles.label, isGhost && styles.labelGhost, size === 'sm' && styles.labelSm]}>{label}</Text>
       )}
     </TouchableOpacity>
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   base: {
-    height: 52,
+    minHeight: 52,
     borderRadius: radii.pill,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 28,
     overflow: 'hidden',
   },
-  sm: { height: 38, paddingHorizontal: 16 },
+  sm: { minHeight: 38, paddingHorizontal: 16 },
   primary: { backgroundColor: colors.accent },
   danger: { backgroundColor: colors.error },
   ghost: { backgroundColor: colors.cardHigh },
   disabled: { opacity: 0.45 },
-  label: { color: colors.text, fontSize: 16, fontWeight: '600' },
+  label: { color: colors.onAccent, fontSize: 16, fontWeight: '600' },
+  labelGhost: { color: colors.text },
   labelSm: { fontSize: 14 },
-});
+}));

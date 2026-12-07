@@ -1,13 +1,14 @@
-import { StyleSheet, View, type ViewProps } from 'react-native';
-import { colors, radii } from '@/lib/theme';
+import { View, type ViewProps } from 'react-native';
+import { radii, makeStyles } from '@/lib/theme';
 
 // Content is solid, never glass (docs/DESIGN.md rule 1). The transparent
 // border lets a card take a state colour (confirmed, selected) by borderColor.
 export function Card({ style, ...props }: ViewProps) {
+  const styles = useStyles();
   return <View style={[styles.card, style]} {...props} />;
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   card: {
     backgroundColor: colors.card,
     borderRadius: radii.lg,
@@ -15,4 +16,4 @@ const styles = StyleSheet.create({
     borderColor: 'transparent',
     overflow: 'hidden',
   },
-});
+}));

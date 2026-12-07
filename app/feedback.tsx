@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import {
-  View, Text, StyleSheet, TextInput, TouchableOpacity,
+  View, Text, TextInput, TouchableOpacity,
   KeyboardAvoidingView, Platform,
 } from 'react-native';
 import { Stack, useLocalSearchParams } from 'expo-router';
@@ -10,11 +10,14 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { showAlert } from '@/lib/alert';
 import { useSendFeedback } from '@/hooks/useFeedback';
 import { SendFeedbackSchema, type FeedbackRating } from '@/schemas';
-import { colors, radii } from '@/lib/theme';
+import { radii, makeStyles, useColors } from '@/lib/theme';
+import { Icon } from '@/components/Icon';
 
 const MAX_LENGTH = 1000;
 
 export default function FeedbackModal() {
+  const styles = useStyles();
+  const colors = useColors();
   const goBack = useGoBack('/(app)/(feed)');
   const params = useLocalSearchParams<{ pingId?: string; rating?: string }>();
   const pingId = params.pingId;
@@ -70,7 +73,12 @@ export default function FeedbackModal() {
                   accessibilityState={{ selected: rating === value }}
                   accessibilityLabel={value === 'up' ? 'Went well' : 'Went badly'}
                 >
-                  <Text style={styles.ratingEmoji}>{value === 'up' ? '👍' : '👎'}</Text>
+                  <Icon
+                    sf={value === 'up' ? 'hand.thumbsup.fill' : 'hand.thumbsdown.fill'}
+                    md={value === 'up' ? 'thumb_up' : 'thumb_down'}
+                    size={24}
+                    color={rating === value ? colors.accent : colors.textSecondary}
+                  />
                   <Text style={[styles.ratingText, rating === value && styles.ratingTextActive]}>
                     {value === 'up' ? (isOutcome ? 'Well' : 'Working well') : (isOutcome ? 'Badly' : 'Frustrating')}
                   </Text>
@@ -105,7 +113,7 @@ export default function FeedbackModal() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   root: { flex: 1, backgroundColor: colors.bg },
   container: { flex: 1 },
   navBar: {
@@ -141,7 +149,6 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
   },
   ratingBtnActive: { borderColor: colors.accent, backgroundColor: colors.accentSoft },
-  ratingEmoji: { fontSize: 24 },
   ratingText: { fontSize: 14, fontWeight: '500', color: colors.textSecondary },
   ratingTextActive: { color: colors.text, fontWeight: '600' },
   input: {
@@ -154,7 +161,7 @@ const styles = StyleSheet.create({
     color: colors.text,
     backgroundColor: colors.surface,
   },
-  inputMultiline: { height: 140, textAlignVertical: 'top' },
+  inputMultiline: { minHeight: 140, textAlignVertical: 'top' },
   charCount: { fontSize: 12, color: colors.textTertiary, alignSelf: 'flex-end', marginTop: 4 },
   hint: { fontSize: 13, color: colors.textTertiary, marginTop: 12 },
-});
+}));

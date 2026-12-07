@@ -2,7 +2,6 @@ import { useState, useEffect } from 'react';
 import {
   View,
   Text,
-  StyleSheet,
   Switch,
   TouchableOpacity,
   Linking,
@@ -18,9 +17,12 @@ import { registerPushToken, deregisterPushToken } from '@/hooks/usePushToken';
 import { useProfile, useExportMyData, useDeleteAccount } from '@/hooks/useProfile';
 import { exportFileName, formatExport } from '@/utils/exportFile';
 import { Card } from '@/components/Card';
-import { colors } from '@/lib/theme';
+import { makeStyles, useColors } from '@/lib/theme';
+import { Icon } from '@/components/Icon';
 
 export default function SettingsScreen() {
+  const styles = useStyles();
+  const colors = useColors();
   const router = useRouter();
   const { data: profile } = useProfile();
   const [notificationsEnabled, setNotificationsEnabled] = useState(false);
@@ -98,7 +100,7 @@ export default function SettingsScreen() {
   return (
     <View style={styles.root}>
       <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={styles.content}>
-        <Text style={styles.sectionLabel}>NOTIFICATIONS</Text>
+        <Text style={styles.sectionLabel}>Notifications</Text>
         <Card style={styles.card}>
           <View style={styles.settingRow}>
             <View style={styles.settingText}>
@@ -117,7 +119,7 @@ export default function SettingsScreen() {
           </View>
         </Card>
 
-        <Text style={[styles.sectionLabel, { marginTop: 28 }]}>BETA</Text>
+        <Text style={[styles.sectionLabel, { marginTop: 28 }]}>Beta</Text>
         <Card style={styles.card}>
           <TouchableOpacity
             style={styles.destructiveRow}
@@ -126,14 +128,14 @@ export default function SettingsScreen() {
             accessibilityLabel="Send feedback"
           >
             <Text style={styles.settingLabel}>Send feedback</Text>
-            <Text style={styles.chevron}>›</Text>
+            <Icon sf="chevron.right" md="chevron_right" size={14} color={colors.textTertiary} />
           </TouchableOpacity>
         </Card>
         <Text style={styles.destructiveHint}>
           A bug, something confusing, an idea: it goes straight to the developer.
         </Text>
 
-        <Text style={[styles.sectionLabel, { marginTop: 28 }]}>ACCOUNT</Text>
+        <Text style={[styles.sectionLabel, { marginTop: 28 }]}>Account</Text>
         <Card style={styles.card}>
           <TouchableOpacity
             style={styles.destructiveRow}
@@ -142,7 +144,7 @@ export default function SettingsScreen() {
             accessibilityLabel="Change password"
           >
             <Text style={styles.settingLabel}>Change password</Text>
-            <Text style={styles.chevron}>›</Text>
+            <Icon sf="chevron.right" md="chevron_right" size={14} color={colors.textTertiary} />
           </TouchableOpacity>
         </Card>
         <Card style={[styles.card, { marginTop: 16 }]}>
@@ -157,7 +159,7 @@ export default function SettingsScreen() {
             {isExporting ? (
               <ActivityIndicator color={colors.textTertiary} />
             ) : (
-              <Text style={styles.chevron}>›</Text>
+              <Icon sf="chevron.right" md="chevron_right" size={14} color={colors.textTertiary} />
             )}
           </TouchableOpacity>
         </Card>
@@ -172,7 +174,7 @@ export default function SettingsScreen() {
             accessibilityLabel="Delete my account"
           >
             <Text style={styles.destructiveLabel}>Delete my account</Text>
-            <Text style={styles.chevron}>›</Text>
+            <Icon sf="chevron.right" md="chevron_right" size={14} color={colors.textTertiary} />
           </TouchableOpacity>
         </Card>
         <Text style={styles.destructiveHint}>
@@ -183,7 +185,7 @@ export default function SettingsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   root: { flex: 1, backgroundColor: colors.bg },
   container: { flex: 1 },
   navBar: {
@@ -203,11 +205,9 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   sectionLabel: {
-    fontSize: 11,
+    fontSize: 15,
     fontWeight: '600',
-    color: colors.textTertiary,
-    letterSpacing: 1,
-    textTransform: 'uppercase',
+    color: colors.textSecondary,
     marginBottom: 2,
     paddingHorizontal: 4,
   },
@@ -235,11 +235,10 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
   },
   destructiveLabel: { fontSize: 15, fontWeight: '500', color: colors.error },
-  chevron: { fontSize: 20, color: colors.textTertiary },
   destructiveHint: {
     fontSize: 12,
     color: colors.textTertiary,
     lineHeight: 18,
     paddingHorizontal: 4,
   },
-});
+}));

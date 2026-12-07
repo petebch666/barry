@@ -1,7 +1,6 @@
 import {
   View,
   Text,
-  StyleSheet,
   FlatList,
   TouchableOpacity,
   ActivityIndicator,
@@ -14,10 +13,13 @@ import { useGroup, useGroupMembers } from '@/hooks/useGroups';
 import { useGroupPings } from '@/hooks/usePings';
 import { Card } from '@/components/Card';
 import { Badge } from '@/components/Badge';
-import { colors } from '@/lib/theme';
+import { makeStyles, useColors } from '@/lib/theme';
+import { Icon } from '@/components/Icon';
 import type { Ping } from '@/schemas';
 
 export default function GroupDetailScreen() {
+  const styles = useStyles();
+  const colors = useColors();
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const { data: group, isLoading: groupLoading, isError: groupError, refetch: refetchGroup } = useGroup(id);
@@ -93,7 +95,7 @@ export default function GroupDetailScreen() {
                     accessibilityRole="button"
                     accessibilityLabel="Manage members"
                   >
-                    <Text style={styles.manageLink}>Manage ›</Text>
+                    <Text style={styles.manageLink}>Manage</Text>
                   </TouchableOpacity>
                 </View>
                 {membersLoading ? (
@@ -117,7 +119,7 @@ export default function GroupDetailScreen() {
               </Card>
 
               {activePings.length > 0 && (
-                <Text style={styles.sectionLabel}>ACTIVE PINGS</Text>
+                <Text style={styles.sectionLabel}>Active Pings</Text>
               )}
             </>
           }
@@ -133,7 +135,7 @@ export default function GroupDetailScreen() {
 
               {pastPings.length > 0 && (
                 <>
-                  <Text style={[styles.sectionLabel, { marginTop: 16 }]}>PAST MEETUPS</Text>
+                  <Text style={[styles.sectionLabel, { marginTop: 16 }]}>Past Meetups</Text>
                   {pastPings.slice(0, 5).map((ping) => (
                     <PingRow key={ping.id} ping={ping} />
                   ))}
@@ -157,6 +159,8 @@ export default function GroupDetailScreen() {
 }
 
 function PingRow({ ping }: { ping: Ping }) {
+  const styles = useStyles();
+  const colors = useColors();
   const router = useRouter();
   return (
     <TouchableOpacity
@@ -169,13 +173,13 @@ function PingRow({ ping }: { ping: Ping }) {
       <Card style={styles.pingRow}>
         <Badge status={ping.status} />
         <Text style={styles.pingMessage} numberOfLines={2}>{ping.message}</Text>
-        <Text style={styles.pingChevron}>›</Text>
+        <Icon sf="chevron.right" md="chevron_right" size={14} color={colors.textTertiary} />
       </Card>
     </TouchableOpacity>
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   root: { flex: 1, backgroundColor: colors.bg },
   container: { flex: 1 },
   listContent: { paddingHorizontal: 16 },
@@ -241,11 +245,9 @@ const styles = StyleSheet.create({
   memberInitial: { fontSize: 14, fontWeight: '700', color: colors.accent },
   memberInitialMore: { fontSize: 12, fontWeight: '600', color: colors.textSecondary },
   sectionLabel: {
-    fontSize: 11,
+    fontSize: 15,
     fontWeight: '600',
-    color: colors.textTertiary,
-    letterSpacing: 1,
-    textTransform: 'uppercase',
+    color: colors.textSecondary,
     marginBottom: 8,
     marginTop: 4,
   },
@@ -257,9 +259,8 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   pingMessage: { flex: 1, fontSize: 15, color: colors.text, fontWeight: '500' },
-  pingChevron: { fontSize: 20, color: colors.textTertiary },
   emptyPings: { padding: 40, alignItems: 'center' },
   emptyText: { fontSize: 16, fontWeight: '600', color: colors.textSecondary, marginBottom: 6 },
   emptyHint: { fontSize: 14, color: colors.textTertiary },
   errorText: { fontSize: 16, color: colors.error },
-});
+}));

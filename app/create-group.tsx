@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import {
-  View, Text, StyleSheet, TextInput, 
+  View, Text, TextInput, 
   KeyboardAvoidingView, Platform,
 } from 'react-native';
 import { showAlert } from '@/lib/alert';
@@ -9,9 +9,11 @@ import { HeaderButton } from '@/components/HeaderButton';
 import { useGoBack } from '@/lib/navigation';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useCreateGroup } from '@/hooks/useGroups';
-import { colors, radii } from '@/lib/theme';
+import { radii, makeStyles, useColors } from '@/lib/theme';
 
 export default function CreateGroupModal() {
+  const styles = useStyles();
+  const colors = useColors();
   const router = useRouter();
   const goBack = useGoBack('/(app)/(profile)');
   const [name, setName] = useState('');
@@ -81,7 +83,7 @@ export default function CreateGroupModal() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   root: { flex: 1, backgroundColor: colors.bg },
   container: { flex: 1 },
   navBar: {
@@ -115,11 +117,11 @@ const styles = StyleSheet.create({
     color: colors.text,
     backgroundColor: colors.surface,
   },
-  inputMultiline: { height: 84, textAlignVertical: 'top' },
+  inputMultiline: { minHeight: 84, textAlignVertical: 'top' },
   charCount: {
     fontSize: 12,
     color: colors.textTertiary,
     alignSelf: 'flex-end',
     marginTop: 4,
   },
-});
+}));

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import {
-  View, Text, StyleSheet, TouchableOpacity, ActivityIndicator, ScrollView, RefreshControl,
+  View, Text, TouchableOpacity, ActivityIndicator, ScrollView, RefreshControl,
 } from 'react-native';
 import { LoadError } from '@/components/LoadError';
 import { Stack, useRouter } from 'expo-router';
@@ -10,7 +10,7 @@ import { useProfile } from '@/hooks/useProfile';
 import { Card } from '@/components/Card';
 import { RatingPill } from '@/components/RatingPill';
 import { openDirections } from '@/utils/openDirections';
-import { colors, radii } from '@/lib/theme';
+import { radii, makeStyles, useColors } from '@/lib/theme';
 import type { PlaceRatingValue } from '@/schemas';
 
 const RATING_VALUES: PlaceRatingValue[] = ['loved_it', 'it_was_fine', 'not_for_me', 'want_to_try'];
@@ -24,6 +24,8 @@ function myRelationship(place: FavoritePlace, userId: string | undefined): Tab {
 }
 
 export default function PlacesScreen() {
+  const styles = useStyles();
+  const colors = useColors();
   const router = useRouter();
   const { data: profile } = useProfile();
   const { data: places = [], isLoading, isError, refetch, isRefetching } = useFavoritePlaces();
@@ -115,6 +117,7 @@ function PlaceCard({
   onPress: () => void;
   onRate: (rating: PlaceRatingValue) => void;
 }) {
+  const styles = useStyles();
   const counts = place.place_ratings.reduce<Record<PlaceRatingValue, number>>((acc, r) => {
     acc[r.rating] = (acc[r.rating] ?? 0) + 1;
     return acc;
@@ -177,7 +180,7 @@ function PlaceCard({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   root: { flex: 1, backgroundColor: colors.bg },
   container: { flex: 1 },
   header: {
@@ -195,7 +198,7 @@ const styles = StyleSheet.create({
     borderRadius: radii.pill,
     backgroundColor: colors.accent,
   },
-  addBtnText: { fontSize: 14, fontWeight: '600', color: colors.text },
+  addBtnText: { fontSize: 14, fontWeight: '600', color: colors.onAccent },
 
   modeRow: { flexDirection: 'row', gap: 8, paddingHorizontal: 16, paddingBottom: 12 },
   modeChip: {
@@ -207,7 +210,7 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     backgroundColor: colors.surface,
   },
-  modeChipActive: { borderColor: colors.accent, backgroundColor: 'rgba(124,58,237,0.20)' },
+  modeChipActive: { borderColor: colors.accent, backgroundColor: colors.accentSoft },
   modeChipText: { fontSize: 14, fontWeight: '600', color: colors.textSecondary },
   modeChipTextActive: { color: colors.accent },
 
@@ -235,4 +238,4 @@ const styles = StyleSheet.create({
   emptyCard: { padding: 24, alignItems: 'center', gap: 6, marginTop: 16 },
   emptyText: { fontSize: 16, fontWeight: '600', color: colors.textSecondary },
   emptyHint: { fontSize: 14, color: colors.textTertiary, textAlign: 'center' },
-});
+}));

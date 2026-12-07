@@ -1,7 +1,6 @@
 import {
   View,
   Text,
-  StyleSheet,
   FlatList,
   TouchableOpacity,
   Pressable,
@@ -15,7 +14,8 @@ import { useProfile } from '@/hooks/useProfile';
 import { Card } from '@/components/Card';
 import { GlassSurface } from '@/components/GlassSurface';
 import { Badge } from '@/components/Badge';
-import { colors } from '@/lib/theme';
+import { Icon } from '@/components/Icon';
+import { makeStyles, useColors } from '@/lib/theme';
 import { openDirections } from '@/utils/openDirections';
 import type { Ping, Place } from '@/schemas';
 
@@ -26,6 +26,8 @@ type FeedPing = Ping & {
 };
 
 export default function FeedScreen() {
+  const styles = useStyles();
+  const colors = useColors();
   const router = useRouter();
   const { data: pings, isLoading, isError, refetch, isRefetching } = useFeedPings();
   const { data: groups, isLoading: groupsLoading, isError: groupsError, refetch: refetchGroups } = useGroups();
@@ -59,8 +61,15 @@ export default function FeedScreen() {
                 accessibilityRole="button"
                 accessibilityLabel={hasGroups ? 'Send a ping' : 'Create your first group'}
               >
-                <Text style={styles.orbIcon}>◎</Text>
-                <Text style={styles.orbLabel}>{hasGroups ? 'Ping' : 'Create group'}</Text>
+                <Icon
+                  sf={hasGroups ? 'dot.radiowaves.left.and.right' : 'person.2.fill'}
+                  md={hasGroups ? 'campaign' : 'group_add'}
+                  size={28}
+                  color={dim ? colors.text : colors.onAccent}
+                />
+                <Text style={[styles.orbLabel, { color: dim ? colors.text : colors.onAccent }]} maxFontSizeMultiplier={1.2}>
+                  {hasGroups ? 'Ping' : 'Create group'}
+                </Text>
               </Pressable>
             </GlassSurface>
           </View>
@@ -104,6 +113,8 @@ export default function FeedScreen() {
 // ─── Ping card ────────────────────────────────────────────────────────────────
 
 function PingCard({ ping, isOut }: { ping: FeedPing; isOut: boolean }) {
+  const styles = useStyles();
+  const colors = useColors();
   const router = useRouter();
   const confirmedPlace = ping.status === 'confirmed' ? ping.places : null;
 
@@ -156,7 +167,8 @@ function PingCard({ ping, isOut }: { ping: FeedPing; isOut: boolean }) {
           accessibilityRole="button"
           accessibilityLabel={`Get directions to ${confirmedPlace.name}`}
         >
-          <Text style={styles.directionsBtnText}>Get directions →</Text>
+          <Icon sf="arrow.triangle.turn.up.right.diamond.fill" md="directions" size={16} color={colors.success} />
+          <Text style={styles.directionsBtnText}>Get directions</Text>
         </TouchableOpacity>
       )}
     </Card>
@@ -167,7 +179,7 @@ function PingCard({ ping, isOut }: { ping: FeedPing; isOut: boolean }) {
 
 const ORB_SIZE = 96;
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   root: { flex: 1, backgroundColor: colors.bg },
   // ── Ping button, at the top of the list ──────────────────────────────────
   orbSection: {
@@ -186,13 +198,10 @@ const styles = StyleSheet.create({
     boxShadow: '0px 4px 16px rgba(124,58,237,0.55)',
   },
   orbFallbackDim: { backgroundColor: colors.cardHigh },
-  orbIcon: { fontSize: 28, color: colors.text, lineHeight: 32 },
   orbLabel: {
-    fontSize: 13,
-    fontWeight: '700',
+    fontSize: 15,
+    fontWeight: '600',
     color: colors.text,
-    letterSpacing: 0.5,
-    textTransform: 'uppercase',
   },
 
   // ── Bottom half: list ─────────────────────────────────────────────────────
@@ -214,6 +223,9 @@ const styles = StyleSheet.create({
     backgroundColor: colors.success + '28',
     borderRadius: 8,
     paddingVertical: 10,
+    flexDirection: 'row',
+    justifyContent: 'center',
+    gap: 6,
     alignItems: 'center',
   },
   directionsBtnText: { fontSize: 14, fontWeight: '600', color: colors.success },
@@ -222,4 +234,4 @@ const styles = StyleSheet.create({
   empty: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 40 },
   emptyText: { fontSize: 16, fontWeight: '600', color: colors.textTertiary, marginBottom: 6 },
   emptyHint: { fontSize: 14, color: colors.textTertiary, textAlign: 'center', lineHeight: 20 },
-});
+}));

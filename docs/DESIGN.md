@@ -27,12 +27,20 @@ structure on Android and the web. Sources: [Adopting Liquid Glass](https://devel
 5. **Header items:** `HeaderButton` in `headerLeft` / `headerRight`. Cancel on the
    left of sheets, the primary action (prominent) on the right. Every icon-only
    item needs an accessibility label.
-6. **Icons:** SF Symbols on iOS (`sf`), Material icons on Android (`md`). No emoji
-   or Unicode glyphs as icons.
+6. **Icons:** SF Symbols on iOS, Material Symbols on Android and web, through
+   `<Icon sf="…" md="…" color={…} />` (`expo-symbols`). No emoji or Unicode
+   glyphs as icons. Icons are decorative: the text or the button's
+   accessibility label carries the meaning.
 7. **Colour:** sparing; the purple accent for primary actions and selection.
-   Semantic colours with light, dark and increased-contrast variants.
-8. **Type:** system font, sizes that follow Dynamic Type. Section headers in
-   Title Case.
+   Semantic colours only, from `src/lib/theme.ts`, which has a light and a dark
+   palette and follows the system setting. Styles go in
+   `const useStyles = makeStyles((colors) => ({ … }))` and components call
+   `useStyles()`; for colours in JSX, `useColors()`. Never hard-code a colour or
+   import a static palette. Text or icons on a filled accent, success or error
+   background use `colors.onAccent`.
+8. **Type:** system font, sizes that follow Dynamic Type (React Native scales
+   text by default; don't disable it). Controls that hold text use `minHeight`,
+   never a fixed `height`. Section headers in Title Case, never uppercase.
 9. **Shapes:** rounded corners concentric with their container; standard spacing.
 10. **Accessibility:** test with Reduce Transparency, Increase Contrast and Reduce
     Motion; touch targets at least 44 pt.
@@ -43,5 +51,5 @@ structure on Android and the web. Sources: [Adopting Liquid Glass](https://devel
 |---|---|---|
 | 1. Native structure | Native tabs, native headers with large titles, native sheet headers, groups moved under the Me tab, brand bar removed | Done |
 | 2. Content layer | Solid `Card` and `Button` (no blur, `expo-blur` removed); real glass via `GlassSurface` / `GlassControl` on the Ping button, the map legend and the location map's Cancel / Confirm. `expo-glass-effect` was already in the 1.0.0 binary (expo-router depends on it), so this shipped over the air | Done |
-| 3. Colour and type | Light and dark mode with semantic colours (the app is forced dark until then, in `app/_layout.tsx`), Dynamic Type, SF Symbols everywhere | To do |
+| 3. Colour and type | Light and dark palettes following the system (`makeStyles` / `useColors`), `onAccent` for text on fills, every emoji and glyph replaced by `Icon`, Title Case section headers, `minHeight` on text controls. Shipped over the air (`expo-symbols` was already in the 1.0.0 binary) | Done |
 | 4. Polish | Reduce Transparency fallback, 44 pt targets audit, layered app icon (Icon Composer) | To do |

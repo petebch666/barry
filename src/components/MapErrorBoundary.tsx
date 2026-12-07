@@ -1,6 +1,7 @@
 import React from 'react';
-import { View, Text, StyleSheet } from 'react-native';
-import { colors } from '@/lib/theme';
+import { View, Text } from 'react-native';
+import { makeStyles, useColors } from '@/lib/theme';
+import { Icon } from '@/components/Icon';
 
 interface State { hasError: boolean; }
 
@@ -13,19 +14,25 @@ export class MapErrorBoundary extends React.Component<React.PropsWithChildren<ob
 
   render() {
     if (this.state.hasError) {
-      return (
-        <View style={styles.fallback}>
-          <Text style={styles.icon}>🗺️</Text>
-          <Text style={styles.text}>Map unavailable</Text>
-          <Text style={styles.hint}>Map failed to load.</Text>
-        </View>
-      );
+      return <MapFallback />;
     }
     return this.props.children;
   }
 }
 
-const styles = StyleSheet.create({
+function MapFallback() {
+  const styles = useStyles();
+  const colors = useColors();
+  return (
+    <View style={styles.fallback}>
+      <Icon sf="map" md="map" size={28} color={colors.textTertiary} />
+      <Text style={styles.text}>Map unavailable</Text>
+      <Text style={styles.hint}>Map failed to load.</Text>
+    </View>
+  );
+}
+
+const useStyles = makeStyles((colors) => ({
   fallback: {
     height: 200,
     borderRadius: 18,
@@ -36,7 +43,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 6,
   },
-  icon: { fontSize: 32 },
   text: { fontSize: 15, fontWeight: '600', color: colors.textSecondary },
   hint: { fontSize: 12, color: colors.textTertiary, textAlign: 'center', paddingHorizontal: 24 },
-});
+}));

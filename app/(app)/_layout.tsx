@@ -1,10 +1,11 @@
 import { NativeTabs } from 'expo-router/unstable-native-tabs';
-import { colors } from '@/lib/theme';
+import { useColors } from '@/lib/theme';
 
 // The system tab bar: Liquid Glass on iOS 26, Material on Android, and a
 // plain bar on web. SF Symbols on iOS, Material icons on Android. It shrinks
 // while scrolling down so content gets the room (Apple: tabBarMinimizeBehavior).
 export default function AppLayout() {
+  const colors = useColors();
   return (
     <NativeTabs tintColor={colors.accent} minimizeBehavior="onScrollDown">
       <NativeTabs.Trigger name="(feed)">

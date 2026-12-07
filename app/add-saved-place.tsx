@@ -2,7 +2,6 @@ import { useState, useEffect, useRef } from 'react';
 import {
   View,
   Text,
-  StyleSheet,
   TextInput,
   TouchableOpacity,
   ActivityIndicator,
@@ -21,7 +20,7 @@ import { useFavoritePlaces, useUpdateSavedPlace } from '@/hooks/useFavoritePlace
 import { AddSavedPlaceSchema, UpdateSavedPlaceSchema } from '@/schemas';
 import { reverseGeocode } from '@/utils/reverseGeocode';
 import type { AddressSuggestion } from '@/utils/searchAddress';
-import { colors, radii } from '@/lib/theme';
+import { radii, makeStyles, useColors } from '@/lib/theme';
 import PinMapPicker from '@/components/PinMapPicker';
 import { AddressAutocomplete } from '@/components/AddressAutocomplete';
 
@@ -29,6 +28,8 @@ const PARIS = { latitude: 48.8566, longitude: 2.3522 };
 const CATEGORY_CHIPS = ['bar', 'restaurant', 'café', 'parc', 'autre'];
 
 export default function AddSavedPlaceScreen() {
+  const styles = useStyles();
+  const colors = useColors();
   const goBack = useGoBack('/(app)/(places)');
   const { placeId } = useLocalSearchParams<{ placeId?: string }>();
   const isEditing = !!placeId;
@@ -241,7 +242,7 @@ export default function AddSavedPlaceScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   container: { flex: 1, backgroundColor: colors.bg },
   header: {
     flexDirection: 'row',
@@ -258,17 +259,15 @@ const styles = StyleSheet.create({
   saveDisabled: { color: colors.textTertiary },
   form: { padding: 20, gap: 4, paddingBottom: 40 },
   label: {
-    fontSize: 13,
+    fontSize: 15,
     fontWeight: '600',
     color: colors.textSecondary,
     marginTop: 16,
     marginBottom: 4,
-    textTransform: 'uppercase',
-    letterSpacing: 0.5,
   },
   hint: { fontSize: 13, color: colors.textTertiary, marginBottom: 8 },
   input: {
-    backgroundColor: 'rgba(255,255,255,0.04)',
+    backgroundColor: colors.field,
     borderWidth: 1,
     borderColor: colors.border,
     borderRadius: radii.sm,
@@ -293,7 +292,7 @@ const styles = StyleSheet.create({
   },
   chipActive: {
     borderColor: colors.accent,
-    backgroundColor: 'rgba(124,58,237,0.20)',
+    backgroundColor: colors.accentSoft,
   },
   chipText: { fontSize: 14, fontWeight: '500', color: colors.textSecondary },
   chipTextActive: { color: colors.accent, fontWeight: '600' },
@@ -313,4 +312,4 @@ const styles = StyleSheet.create({
     marginTop: 16,
     marginBottom: 4,
   },
-});
+}));

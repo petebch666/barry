@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import {
-  View, Text, StyleSheet, TextInput, TouchableOpacity, ActivityIndicator,
+  View, Text, TextInput, TouchableOpacity, ActivityIndicator,
   KeyboardAvoidingView, Platform,
 } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -8,10 +8,12 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useExchangeAuthCode, useSetNewPassword } from '@/hooks/useAuth';
 import { showAlert } from '@/lib/alert';
 import { EmailAuthSchema } from '@/schemas';
-import { colors, radii } from '@/lib/theme';
+import { radii, makeStyles, useColors } from '@/lib/theme';
 
 // Opened from the reset email: barry://reset-password?code=… (or the web URL).
 export default function ResetPasswordScreen() {
+  const styles = useStyles();
+  const colors = useColors();
   const router = useRouter();
   const { code } = useLocalSearchParams<{ code?: string }>();
   const exchange = useExchangeAuthCode(code);
@@ -73,7 +75,7 @@ export default function ResetPasswordScreen() {
           accessibilityRole="button"
           accessibilityLabel="Save new password"
         >
-          {isPending ? <ActivityIndicator color={colors.text} /> : <Text style={styles.buttonText}>Save password</Text>}
+          {isPending ? <ActivityIndicator color={colors.onAccent} /> : <Text style={styles.buttonText}>Save password</Text>}
         </TouchableOpacity>
       </>
     );
@@ -91,13 +93,13 @@ export default function ResetPasswordScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   root: { flex: 1, backgroundColor: colors.bg },
   container: { flex: 1, padding: 24, gap: 16 },
   title: { fontSize: 26, fontWeight: '700', color: colors.text, marginTop: 40 },
   body: { fontSize: 15, color: colors.textSecondary, lineHeight: 21 },
   input: {
-    height: 50,
+    minHeight: 50,
     borderRadius: radii.sm,
     borderWidth: 1,
     borderColor: colors.border,
@@ -108,11 +110,11 @@ const styles = StyleSheet.create({
   },
   error: { fontSize: 13, color: colors.error },
   button: {
-    height: 50,
+    minHeight: 50,
     borderRadius: radii.pill,
     backgroundColor: colors.accent,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  buttonText: { fontSize: 16, fontWeight: '600', color: colors.text },
-});
+  buttonText: { fontSize: 16, fontWeight: '600', color: colors.onAccent },
+}));

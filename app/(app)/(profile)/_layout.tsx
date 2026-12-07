@@ -1,7 +1,8 @@
 import { Stack } from 'expo-router';
-import { pushedScreen, tabRootScreen } from '@/lib/headerOptions';
+import { useHeaderOptions } from '@/lib/headerOptions';
 
 export default function ProfileLayout() {
+  const { pushedScreen, tabRootScreen } = useHeaderOptions();
   return (
     <Stack screenOptions={pushedScreen}>
       <Stack.Screen name="index" options={{ ...tabRootScreen, title: 'Me' }} />

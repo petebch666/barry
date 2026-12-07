@@ -2,7 +2,6 @@ import { useState } from 'react';
 import {
   View,
   Text,
-  StyleSheet,
   TouchableOpacity,
   ActivityIndicator,
   TextInput,
@@ -18,7 +17,7 @@ import { authRedirect } from '@/lib/authRedirect';
 import { INVITE_ONLY } from '@/lib/config';
 import { supabase } from '@/lib/supabase';
 import { EmailAuthSchema } from '@/schemas';
-import { colors, radii } from '@/lib/theme';
+import { radii, makeStyles, useColors } from '@/lib/theme';
 
 WebBrowser.maybeCompleteAuthSession();
 
@@ -26,6 +25,8 @@ type LoadingState = 'apple' | 'email' | null;
 type Mode = 'signin' | 'signup';
 
 export default function SignInScreen() {
+  const styles = useStyles();
+  const colors = useColors();
   const [loading, setLoading] = useState<LoadingState>(null);
   const router = useRouter();
   const [mode, setMode] = useState<Mode>('signin');
@@ -142,7 +143,7 @@ export default function SignInScreen() {
                 accessibilityLabel={mode === 'signin' ? 'Sign in' : 'Create account'}
               >
                 {loading === 'email' ? (
-                  <ActivityIndicator color="#FFFFFF" />
+                  <ActivityIndicator color={colors.onAccent} />
                 ) : (
                   <Text style={styles.primaryBtnText}>
                     {mode === 'signin' ? 'Sign in' : 'Create account'}
@@ -206,6 +207,8 @@ function OAuthButton({
 }: {
   label: string; prefix: string; onPress: () => void; loading: boolean; disabled: boolean;
 }) {
+  const styles = useStyles();
+  const colors = useColors();
   return (
     <TouchableOpacity
       style={[styles.oauthBtn, disabled && styles.btnDisabled]}
@@ -228,7 +231,7 @@ function OAuthButton({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   root: { flex: 1, backgroundColor: colors.bg },
   container: {
     flexGrow: 1,
@@ -254,7 +257,7 @@ const styles = StyleSheet.create({
     borderRadius: radii.lg,
     overflow: 'hidden',
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.20)',
+    borderColor: colors.border,
     backgroundColor: colors.card,
     padding: 20,
     gap: 12,
@@ -264,11 +267,11 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   input: {
-    height: 50,
+    minHeight: 50,
     borderRadius: radii.sm,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.25)',
-    backgroundColor: 'rgba(255,255,255,0.08)',
+    borderColor: colors.borderStrong,
+    backgroundColor: colors.field,
     paddingHorizontal: 16,
     fontSize: 16,
     color: colors.text,
@@ -279,14 +282,14 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   primaryBtn: {
-    height: 50,
+    minHeight: 50,
     borderRadius: radii.pill,
     backgroundColor: colors.accent,
     alignItems: 'center',
     justifyContent: 'center',
     marginTop: 4,
   },
-  primaryBtnText: { color: colors.text, fontSize: 16, fontWeight: '700' },
+  primaryBtnText: { color: colors.onAccent, fontSize: 16, fontWeight: '700' },
   btnDisabled: { opacity: 0.45 },
   inviteHint: {
     fontSize: 13,
@@ -309,7 +312,7 @@ const styles = StyleSheet.create({
   dividerLine: { flex: 1, height: 1, backgroundColor: colors.border },
   dividerText: { fontSize: 13, color: colors.textTertiary, fontWeight: '500' },
   oauthBtn: {
-    height: 50,
+    minHeight: 50,
     borderRadius: radii.sm,
     overflow: 'hidden',
     borderWidth: 1,
@@ -328,4 +331,4 @@ const styles = StyleSheet.create({
   },
   oauthPrefix: { fontSize: 16, fontWeight: '700', color: colors.text },
   oauthLabel: { fontSize: 15, fontWeight: '600', color: colors.text },
-});
+}));

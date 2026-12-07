@@ -1,4 +1,4 @@
-import { View, Text, StyleSheet, TouchableOpacity, ActivityIndicator, ScrollView } from 'react-native';
+import { View, Text, TouchableOpacity, ActivityIndicator, ScrollView } from 'react-native';
 import { LoadError } from '@/components/LoadError';
 import { showAlert, confirmAction } from '@/lib/alert';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
@@ -10,7 +10,7 @@ import { Card } from '@/components/Card';
 import { RatingPill } from '@/components/RatingPill';
 import PlaceMapPreview from '@/components/PlaceMapPreview';
 import { openDirections } from '@/utils/openDirections';
-import { colors } from '@/lib/theme';
+import { makeStyles, useColors } from '@/lib/theme';
 import type { PlaceRatingValue } from '@/schemas';
 
 const RATING_VALUES: PlaceRatingValue[] = ['loved_it', 'it_was_fine', 'not_for_me', 'want_to_try'];
@@ -22,6 +22,8 @@ const RATING_LABEL: Record<PlaceRatingValue, string> = {
 };
 
 export default function PlaceDetailScreen() {
+  const styles = useStyles();
+  const colors = useColors();
   const { id: placeId } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const goBack = useGoBack('/(app)/(places)');
@@ -161,7 +163,7 @@ export default function PlaceDetailScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   root: { flex: 1, backgroundColor: colors.bg },
   safeArea: { flex: 1 },
   navBar: { paddingHorizontal: 20, paddingTop: 4, paddingBottom: 8 },
@@ -203,4 +205,4 @@ const styles = StyleSheet.create({
     marginTop: 8,
   },
   dangerBtnText: { fontSize: 15, fontWeight: '500', color: colors.error },
-});
+}));

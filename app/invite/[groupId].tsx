@@ -1,7 +1,6 @@
 import {
   View,
   Text,
-  StyleSheet,
   Share,
   ActivityIndicator,
 } from 'react-native';
@@ -14,9 +13,11 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useGroup, useInviteLink } from '@/hooks/useGroups';
 import { Card } from '@/components/Card';
 import { Button } from '@/components/Button';
-import { colors } from '@/lib/theme';
+import { makeStyles, useColors } from '@/lib/theme';
 
 export default function InviteModal() {
+  const styles = useStyles();
+  const colors = useColors();
   const { groupId } = useLocalSearchParams<{ groupId: string }>();
   const goBack = useGoBack({ pathname: '/(app)/(profile)/group/[id]', params: { id: groupId } });
   const { data: group } = useGroup(groupId);
@@ -93,7 +94,7 @@ export default function InviteModal() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   root: { flex: 1, backgroundColor: colors.bg },
   container: { flex: 1 },
   navBar: {
@@ -120,11 +121,9 @@ const styles = StyleSheet.create({
   groupName: { fontSize: 18, fontWeight: '600', color: colors.text },
   codeBox: { padding: 20, alignItems: 'center', gap: 6 },
   codeLabel: {
-    fontSize: 11,
+    fontSize: 13,
     fontWeight: '600',
     color: colors.textTertiary,
-    letterSpacing: 1,
-    textTransform: 'uppercase',
   },
   code: {
     fontSize: 28,
@@ -139,4 +138,4 @@ const styles = StyleSheet.create({
     fontFamily: 'monospace',
   },
   hint: { fontSize: 13, color: colors.textTertiary, lineHeight: 18, textAlign: 'center' },
-});
+}));

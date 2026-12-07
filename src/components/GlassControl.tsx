@@ -1,6 +1,6 @@
-import { Pressable, StyleSheet, Text, type StyleProp, type ViewStyle } from 'react-native';
+import { Pressable, Text, type StyleProp, type ViewStyle } from 'react-native';
 import { GlassSurface } from '@/components/GlassSurface';
-import { colors, radii } from '@/lib/theme';
+import { radii, makeStyles, useColors } from '@/lib/theme';
 
 interface GlassControlProps {
   label: string;
@@ -13,6 +13,8 @@ interface GlassControlProps {
 
 // A capsule button floating over a map.
 export function GlassControl({ label, onPress, prominent, disabled, accessibilityLabel, style }: GlassControlProps) {
+  const styles = useStyles();
+  const colors = useColors();
   return (
     <GlassSurface
       tintColor={prominent ? colors.accent : undefined}
@@ -34,12 +36,12 @@ export function GlassControl({ label, onPress, prominent, disabled, accessibilit
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   capsule: { borderRadius: radii.pill, minHeight: 44, overflow: 'hidden' },
   pressable: { minHeight: 44, paddingHorizontal: 18, alignItems: 'center', justifyContent: 'center' },
-  fallback: { backgroundColor: 'rgba(28,28,30,0.92)' },
+  fallback: { backgroundColor: colors.glassFallback },
   fallbackProminent: { backgroundColor: colors.accent },
   disabled: { opacity: 0.45 },
   label: { fontSize: 17, fontWeight: '500', color: colors.text },
-  labelProminent: { fontWeight: '600' },
-});
+  labelProminent: { fontWeight: '600', color: colors.onAccent },
+}));

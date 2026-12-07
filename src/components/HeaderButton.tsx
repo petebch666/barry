@@ -1,5 +1,5 @@
-import { ActivityIndicator, Pressable, Text, StyleSheet } from 'react-native';
-import { colors } from '@/lib/theme';
+import { ActivityIndicator, Pressable, Text } from 'react-native';
+import { makeStyles, useColors } from '@/lib/theme';
 
 // Text item for native header bars (headerLeft / headerRight). On iOS 26 the
 // bar draws the Liquid Glass capsule around it, so it has no background of
@@ -15,6 +15,8 @@ export function HeaderButton({
   prominent?: boolean;
   accessibilityLabel?: string;
 }) {
+  const styles = useStyles();
+  const colors = useColors();
   return (
     <Pressable
       onPress={onPress}
@@ -34,9 +36,9 @@ export function HeaderButton({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   button: { minHeight: 44, minWidth: 44, paddingHorizontal: 6, alignItems: 'center', justifyContent: 'center' },
   label: { fontSize: 17, color: colors.accent },
   prominent: { fontWeight: '600' },
   disabled: { color: colors.textTertiary },
-});
+}));

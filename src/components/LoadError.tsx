@@ -1,7 +1,8 @@
-import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
-import { colors, radii } from '@/lib/theme';
+import { View, Text, TouchableOpacity } from 'react-native';
+import { radii, makeStyles } from '@/lib/theme';
 
 export function LoadError({ onRetry, what = 'this' }: { onRetry: () => void; what?: string }) {
+  const styles = useStyles();
   return (
     <View style={styles.container} accessibilityRole="alert">
       <Text style={styles.title}>Couldn't load {what}</Text>
@@ -18,7 +19,7 @@ export function LoadError({ onRetry, what = 'this' }: { onRetry: () => void; wha
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   container: { alignItems: 'center', gap: 8, paddingVertical: 32, paddingHorizontal: 24 },
   title: { fontSize: 16, fontWeight: '600', color: colors.text, textAlign: 'center' },
   hint: { fontSize: 14, color: colors.textSecondary, textAlign: 'center' },
@@ -31,4 +32,4 @@ const styles = StyleSheet.create({
     borderColor: colors.accent,
   },
   buttonText: { fontSize: 15, fontWeight: '600', color: colors.accent },
-});
+}));
