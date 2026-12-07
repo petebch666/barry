@@ -124,8 +124,17 @@ function PlaceCard({
   const isOwner = place.user_id === currentUserId;
 
   return (
-    <TouchableOpacity onPress={onPress} accessibilityRole="button" accessibilityLabel={place.name} activeOpacity={0.75}>
-      <GlassCard style={styles.card}>
+    // Not one big button: the directions link and rating pills are buttons
+    // themselves, and a button inside a button is invalid on web.
+    <GlassCard style={styles.card}>
+      <TouchableOpacity
+        onPress={onPress}
+        accessibilityRole="button"
+        accessibilityLabel={place.name}
+        accessibilityHint="Opens the place"
+        activeOpacity={0.75}
+        style={styles.cardOpen}
+      >
         <View style={styles.cardTop}>
           <Text style={styles.placeName} numberOfLines={1}>{place.name}</Text>
           {place.category && (
@@ -134,37 +143,37 @@ function PlaceCard({
             </View>
           )}
         </View>
-        {place.address && (
-          <TouchableOpacity
-            onPress={() => openDirections(place.latitude, place.longitude, place.name)}
-            accessibilityRole="button"
-            accessibilityLabel={`Get directions to ${place.name}`}
-          >
-            <Text style={[styles.placeAddress, styles.addressLink]} numberOfLines={1}>{place.address}</Text>
-          </TouchableOpacity>
-        )}
         <Text style={styles.attribution}>
           {isOwner ? 'Added by you' : `Added by ${place.profiles?.display_name ?? 'a group member'}`}
         </Text>
+      </TouchableOpacity>
+      {place.address && (
+        <TouchableOpacity
+          onPress={() => openDirections(place.latitude, place.longitude, place.name)}
+          accessibilityRole="button"
+          accessibilityLabel={`Get directions to ${place.name}`}
+        >
+          <Text style={[styles.placeAddress, styles.addressLink]} numberOfLines={1}>{place.address}</Text>
+        </TouchableOpacity>
+      )}
 
-        <View style={styles.pillRow}>
-          {RATING_VALUES.filter((r) => counts[r] > 0).map((r) => (
-            <RatingPill key={r} rating={r} count={counts[r]} />
-          ))}
-        </View>
+      <View style={styles.pillRow}>
+        {RATING_VALUES.filter((r) => counts[r] > 0).map((r) => (
+          <RatingPill key={r} rating={r} count={counts[r]} />
+        ))}
+      </View>
 
-        <View style={styles.pillRow}>
-          {RATING_VALUES.map((r) => (
-            <RatingPill
-              key={r}
-              rating={r}
-              selected={myRating === r}
-              onPress={() => onRate(r)}
-            />
-          ))}
-        </View>
-      </GlassCard>
-    </TouchableOpacity>
+      <View style={styles.pillRow}>
+        {RATING_VALUES.map((r) => (
+          <RatingPill
+            key={r}
+            rating={r}
+            selected={myRating === r}
+            onPress={() => onRate(r)}
+          />
+        ))}
+      </View>
+    </GlassCard>
   );
 }
 
@@ -205,6 +214,7 @@ const styles = StyleSheet.create({
   scroll: { paddingHorizontal: 16, paddingBottom: 24, gap: 10 },
 
   card: { padding: 14, gap: 6 },
+  cardOpen: { gap: 4 },
   cardTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   placeName: { fontSize: 16, fontWeight: '700', color: colors.text, flexShrink: 1 },
   categoryChip: {
