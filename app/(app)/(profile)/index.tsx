@@ -13,13 +13,12 @@ import {
 import { LoadError } from '@/components/LoadError';
 import { showAlert, confirmAction } from '@/lib/alert';
 import { useRouter } from 'expo-router';
-import { BlurView } from 'expo-blur';
 import { supabase } from '@/lib/supabase';
 import { useProfile, useUpdateProfile, useSavedPlaces } from '@/hooks/useProfile';
 import { useGroups, useJoinGroup } from '@/hooks/useGroups';
 import { deregisterPushToken } from '@/hooks/usePushToken';
-import { GlassCard } from '@/components/GlassCard';
-import { GlassButton } from '@/components/GlassButton';
+import { Card } from '@/components/Card';
+import { Button } from '@/components/Button';
 import { colors, radii } from '@/lib/theme';
 import type { Group } from '@/schemas';
 
@@ -96,7 +95,7 @@ export default function ProfileScreen() {
     <View style={styles.root}>
       <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
         {/* ── Profile header ── */}
-        <GlassCard style={styles.profileCard}>
+        <Card style={styles.profileCard}>
           <View style={styles.avatarRow}>
             {profile?.avatar_url ? (
               <Image source={{ uri: profile.avatar_url }} style={styles.avatar} />
@@ -134,7 +133,7 @@ export default function ProfileScreen() {
               )}
             </View>
           </View>
-        </GlassCard>
+        </Card>
 
         {/* ── Groups section ── */}
         <View style={styles.sectionHeader}>
@@ -164,12 +163,12 @@ export default function ProfileScreen() {
         ) : groupsError && groups.length === 0 ? (
           <LoadError what="your groups" onRetry={refetchGroups} />
         ) : groups.length === 0 ? (
-          <GlassCard style={styles.emptyCard}>
+          <Card style={styles.emptyCard}>
             <Text style={styles.emptyText}>No groups yet</Text>
             <Text style={styles.emptyHint}>
               Create one or ask a friend for an invite link.
             </Text>
-          </GlassCard>
+          </Card>
         ) : (
           <View style={styles.groupsList}>
             {groups.map((group) => (
@@ -192,14 +191,14 @@ export default function ProfileScreen() {
             accessibilityLabel="See all places"
             activeOpacity={0.75}
           >
-            <GlassCard style={styles.placesSummaryCard}>
+            <Card style={styles.placesSummaryCard}>
               <Text style={styles.placesSummaryText}>
                 {savedPlaces.length === 0
                   ? 'No places saved yet'
                   : `You have saved ${savedPlaces.length} place${savedPlaces.length === 1 ? '' : 's'}`}
               </Text>
               <Text style={styles.chevron}>›</Text>
-            </GlassCard>
+            </Card>
           </TouchableOpacity>
         )}
 
@@ -215,7 +214,7 @@ export default function ProfileScreen() {
             <Text style={styles.chevron}>›</Text>
           </TouchableOpacity>
 
-          <GlassButton
+          <Button
             label="Sign out"
             variant="danger"
             onPress={signOut}
@@ -232,10 +231,7 @@ export default function ProfileScreen() {
         onRequestClose={() => setShowJoinModal(false)}
       >
         <View style={styles.modalOverlay}>
-          <BlurView tint="dark" intensity={60} style={styles.absoluteFillNoEvents} />
           <View style={styles.modalBox}>
-            <BlurView tint="dark" intensity={50} style={styles.absoluteFillNoEvents} />
-            <View style={styles.modalBg} />
             <View style={styles.modalContent}>
               <Text style={styles.modalTitle}>Join with invite code</Text>
               <TextInput
@@ -248,7 +244,7 @@ export default function ProfileScreen() {
                 maxLength={8}
                 autoFocus
               />
-              <GlassButton
+              <Button
                 label="Join group"
                 loading={isJoining}
                 onPress={handleJoin}
@@ -278,7 +274,7 @@ function GroupRow({ group }: { group: Group }) {
       accessibilityLabel={`Open group: ${group.name}`}
       activeOpacity={0.75}
     >
-      <GlassCard style={styles.groupRow}>
+      <Card style={styles.groupRow}>
         <View style={styles.groupAvatar}>
           <Text style={styles.groupAvatarText}>{initial}</Text>
         </View>
@@ -289,7 +285,7 @@ function GroupRow({ group }: { group: Group }) {
           ) : null}
         </View>
         <Text style={styles.chevron}>›</Text>
-      </GlassCard>
+      </Card>
     </TouchableOpacity>
   );
 }
@@ -395,32 +391,15 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     padding: 32,
+    backgroundColor: 'rgba(0,0,0,0.6)',
   },
   modalBox: {
     width: '100%',
     borderRadius: 24,
     overflow: 'hidden',
-    borderWidth: 1,
-    borderColor: colors.border,
+    backgroundColor: colors.card,
     padding: 24,
     gap: 14,
-  },
-  absoluteFillNoEvents: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
-    pointerEvents: 'none',
-  },
-  modalBg: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
-    backgroundColor: 'rgba(18,14,28,0.7)',
-    pointerEvents: 'none',
   },
   modalContent: { position: 'relative', gap: 14 },
   modalTitle: { fontSize: 20, fontWeight: '700', color: colors.text },

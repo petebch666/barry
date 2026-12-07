@@ -9,7 +9,8 @@ structure on Android and the web. Sources: [Adopting Liquid Glass](https://devel
 ## Rules
 
 1. **Glass is for navigation and controls, never content.** Tab bar, header bars,
-   sheets and a few floating controls. Cards, lists and backgrounds are solid.
+   sheets and a few floating controls. Cards, lists and backgrounds are solid
+   (`Card`, `colors.card` / `colors.cardHigh`).
 2. **System components first.** Native tabs (`expo-router/unstable-native-tabs`),
    native stack headers (`src/lib/headerOptions.ts`), modal sheets. They adopt
    Liquid Glass by themselves; don't give them custom backgrounds.
@@ -17,6 +18,8 @@ structure on Android and the web. Sources: [Adopting Liquid Glass](https://devel
    equivalent (the Ping button, map controls), with `expo-glass-effect`. Use the
    `regular` variant; `clear` only over maps or photos, with a 35% dark dim
    layer when the background is bright. Group nearby glass in a `GlassContainer`.
+   Use `GlassSurface` (or `GlassControl` for a capsule button): it falls back to
+   a solid view on Android, web, iOS before 26 and iOS 26 betas without the API.
 4. **Content scrolls under the bars.** The first view of every screen under a
    native header is a scroll view with `contentInsetAdjustmentBehavior="automatic"`
    (`ScreenScroll`, or the prop on a `FlatList`/`ScrollView`). No hand-made
@@ -39,6 +42,6 @@ structure on Android and the web. Sources: [Adopting Liquid Glass](https://devel
 | Phase | Scope | State |
 |---|---|---|
 | 1. Native structure | Native tabs, native headers with large titles, native sheet headers, groups moved under the Me tab, brand bar removed | Done |
-| 2. Content layer | Solid grouped surfaces instead of blurred `GlassCard`; real glass only for the Ping button and map controls (`expo-glass-effect`, needs a new build) | To do |
+| 2. Content layer | Solid `Card` and `Button` (no blur, `expo-blur` removed); real glass via `GlassSurface` / `GlassControl` on the Ping button, the map legend and the location map's Cancel / Confirm. `expo-glass-effect` was already in the 1.0.0 binary (expo-router depends on it), so this shipped over the air | Done |
 | 3. Colour and type | Light and dark mode with semantic colours (the app is forced dark until then, in `app/_layout.tsx`), Dynamic Type, SF Symbols everywhere | To do |
 | 4. Polish | Reduce Transparency fallback, 44 pt targets audit, layered app icon (Icon Composer) | To do |

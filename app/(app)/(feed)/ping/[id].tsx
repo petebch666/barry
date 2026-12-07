@@ -14,8 +14,8 @@ import { useGroupMembers } from '@/hooks/useGroups';
 import { memberAnswers, type AnswerStatus } from '@/utils/answers';
 import { computeBarycenter, haversineMeters } from '@/utils/barycenter';
 import { openDirections } from '@/utils/openDirections';
-import { GlassCard } from '@/components/GlassCard';
-import { GlassButton } from '@/components/GlassButton';
+import { Card } from '@/components/Card';
+import { Button } from '@/components/Button';
 import { Badge } from '@/components/Badge';
 import { colors } from '@/lib/theme';
 import PingMap from '@/components/PingMap';
@@ -147,19 +147,19 @@ export default function PingDetailScreen() {
       <Stack.Screen options={{ title: ping.groups?.name ?? 'Ping' }} />
       <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={styles.scroll}>
         {/* Header card */}
-        <GlassCard style={styles.section}>
+        <Card style={styles.section}>
           <Text style={styles.message}>{ping.message}</Text>
           <View style={styles.meta}>
             <Badge status={ping.status} />
             <Text style={styles.rsvpCount}>{inCount}/{totalCount} in</Text>
           </View>
-        </GlassCard>
+        </Card>
 
         <WhoIsComing answers={memberAnswers(groupMembers, rsvps, ping.created_by)} />
 
         {/* RSVP button */}
         {!myRsvp && ping.status === 'open' && (
-          <GlassButton
+          <Button
             label="Are you in? →"
             onPress={() => router.push(`/rsvp/${pingId}`)}
             accessibilityLabel="Respond to this ping"
@@ -188,7 +188,7 @@ export default function PingDetailScreen() {
             <Text style={styles.outHint}>
               {ping.status === 'voting' ? 'Rejoin to vote on a place.' : 'Changed your mind? You can still join.'}
             </Text>
-            <GlassButton
+            <Button
               label="I'm in after all →"
               onPress={() => router.push(`/rsvp/${pingId}`)}
               accessibilityLabel="Rejoin this ping"
@@ -198,7 +198,7 @@ export default function PingDetailScreen() {
 
         {/* Location nudge — shown when user is 'in' but hasn't shared location yet */}
         {myRsvp?.status === 'in' && !myRsvp.latitude && ping.status === 'open' && (
-          <GlassButton
+          <Button
             label="Share your location →"
             onPress={() => router.push(`/rsvp/${pingId}`)}
             accessibilityLabel="Share your location to help compute the meeting point"
@@ -227,7 +227,7 @@ export default function PingDetailScreen() {
 
         {/* Start voting */}
         {isCreator && canStartVoting && (
-          <GlassButton
+          <Button
             label={isStartingVoting ? '' : 'Find places & vote →'}
             loading={isStartingVoting}
             onPress={() => startVoting(pingId)}
@@ -326,7 +326,7 @@ export default function PingDetailScreen() {
             )}
 
             {isConfirmed && (
-              <GlassButton
+              <Button
                 label="Done — back to home"
                 onPress={() => router.replace('/(app)/(feed)')}
                 accessibilityLabel="Done, back to home"
@@ -419,7 +419,7 @@ const ANSWER_LABEL: Record<AnswerStatus, string> = {
 function WhoIsComing({ answers }: { answers: ReturnType<typeof memberAnswers> }) {
   if (!answers.length) return null;
   return (
-    <GlassCard style={styles.section}>
+    <Card style={styles.section}>
       <Text style={styles.sectionTitle}>Who's coming</Text>
       {answers.map((a) => (
         <View key={a.userId} style={styles.answerRow} accessibilityLabel={`${a.name}: ${ANSWER_LABEL[a.status]}`}>
@@ -429,7 +429,7 @@ function WhoIsComing({ answers }: { answers: ReturnType<typeof memberAnswers> })
           <Text style={[styles.answerStatus, a.status === 'out' && styles.answerOut]}>{ANSWER_LABEL[a.status]}</Text>
         </View>
       ))}
-    </GlassCard>
+    </Card>
   );
 }
 
@@ -469,7 +469,7 @@ function PlaceCard({
   }
 
   return (
-    <GlassCard style={[styles.placeCard, isConfirmed && styles.placeCardConfirmed]}>
+    <Card style={[styles.placeCard, isConfirmed && styles.placeCardConfirmed]}>
       <View style={styles.placeTop}>
         <View style={styles.placeInfo}>
           <Text style={styles.placeName}>{place.name}</Text>
@@ -548,7 +548,7 @@ function PlaceCard({
           <Text style={styles.directionsBtnText}>Get directions →</Text>
         </TouchableOpacity>
       )}
-    </GlassCard>
+    </Card>
   );
 }
 

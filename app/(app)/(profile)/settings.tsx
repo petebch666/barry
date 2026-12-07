@@ -17,7 +17,7 @@ import * as Notifications from 'expo-notifications';
 import { registerPushToken, deregisterPushToken } from '@/hooks/usePushToken';
 import { useProfile, useExportMyData, useDeleteAccount } from '@/hooks/useProfile';
 import { exportFileName, formatExport } from '@/utils/exportFile';
-import { GlassCard } from '@/components/GlassCard';
+import { Card } from '@/components/Card';
 import { colors } from '@/lib/theme';
 
 export default function SettingsScreen() {
@@ -99,7 +99,7 @@ export default function SettingsScreen() {
     <View style={styles.root}>
       <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={styles.content}>
         <Text style={styles.sectionLabel}>NOTIFICATIONS</Text>
-        <GlassCard style={styles.card}>
+        <Card style={styles.card}>
           <View style={styles.settingRow}>
             <View style={styles.settingText}>
               <Text style={styles.settingLabel}>Push notifications</Text>
@@ -115,10 +115,10 @@ export default function SettingsScreen() {
               accessibilityLabel="Toggle push notifications"
             />
           </View>
-        </GlassCard>
+        </Card>
 
         <Text style={[styles.sectionLabel, { marginTop: 28 }]}>BETA</Text>
-        <GlassCard style={styles.card}>
+        <Card style={styles.card}>
           <TouchableOpacity
             style={styles.destructiveRow}
             onPress={() => router.push('/feedback')}
@@ -128,13 +128,13 @@ export default function SettingsScreen() {
             <Text style={styles.settingLabel}>Send feedback</Text>
             <Text style={styles.chevron}>›</Text>
           </TouchableOpacity>
-        </GlassCard>
+        </Card>
         <Text style={styles.destructiveHint}>
           A bug, something confusing, an idea: it goes straight to the developer.
         </Text>
 
         <Text style={[styles.sectionLabel, { marginTop: 28 }]}>ACCOUNT</Text>
-        <GlassCard style={styles.card}>
+        <Card style={styles.card}>
           <TouchableOpacity
             style={styles.destructiveRow}
             onPress={() => router.push('/change-password')}
@@ -144,8 +144,8 @@ export default function SettingsScreen() {
             <Text style={styles.settingLabel}>Change password</Text>
             <Text style={styles.chevron}>›</Text>
           </TouchableOpacity>
-        </GlassCard>
-        <GlassCard style={[styles.card, { marginTop: 16 }]}>
+        </Card>
+        <Card style={[styles.card, { marginTop: 16 }]}>
           <TouchableOpacity
             style={styles.destructiveRow}
             onPress={exportData}
@@ -160,11 +160,11 @@ export default function SettingsScreen() {
               <Text style={styles.chevron}>›</Text>
             )}
           </TouchableOpacity>
-        </GlassCard>
+        </Card>
         <Text style={styles.destructiveHint}>
           A copy of everything Barry stores about you, as a JSON file.
         </Text>
-        <GlassCard style={[styles.card, { marginTop: 16 }]}>
+        <Card style={[styles.card, { marginTop: 16 }]}>
           <TouchableOpacity
             style={styles.destructiveRow}
             onPress={confirmDeleteAccount}
@@ -174,7 +174,7 @@ export default function SettingsScreen() {
             <Text style={styles.destructiveLabel}>Delete my account</Text>
             <Text style={styles.chevron}>›</Text>
           </TouchableOpacity>
-        </GlassCard>
+        </Card>
         <Text style={styles.destructiveHint}>
           Permanently removes your account and everything tied to it. Groups, pings and venues you created stay for the other members, without your name. This cannot be undone.
         </Text>

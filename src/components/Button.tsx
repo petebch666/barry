@@ -3,20 +3,18 @@ import {
   Text,
   StyleSheet,
   ActivityIndicator,
-  View,
   type TouchableOpacityProps,
 } from 'react-native';
-import { BlurView } from 'expo-blur';
 import { colors, radii } from '@/lib/theme';
 
-interface GlassButtonProps extends TouchableOpacityProps {
+interface ButtonProps extends TouchableOpacityProps {
   label: string;
   variant?: 'primary' | 'ghost' | 'danger';
   loading?: boolean;
   size?: 'sm' | 'md';
 }
 
-export function GlassButton({
+export function Button({
   label,
   variant = 'primary',
   loading = false,
@@ -24,7 +22,7 @@ export function GlassButton({
   style,
   disabled,
   ...props
-}: GlassButtonProps) {
+}: ButtonProps) {
   const isPrimary = variant === 'primary';
   const isDanger = variant === 'danger';
   const isGhost = variant === 'ghost';
@@ -44,16 +42,6 @@ export function GlassButton({
       accessibilityRole="button"
       {...props}
     >
-      {isGhost && (
-        <>
-          <BlurView
-            tint="dark"
-            intensity={40}
-            style={styles.absoluteFillNoEvents}
-          />
-          <View style={styles.ghostOverlay} />
-        </>
-      )}
       {loading ? (
         <ActivityIndicator color="#FFFFFF" />
       ) : (
@@ -75,28 +63,7 @@ const styles = StyleSheet.create({
   sm: { height: 38, paddingHorizontal: 16 },
   primary: { backgroundColor: colors.accent },
   danger: { backgroundColor: colors.error },
-  ghost: {
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: 'transparent',
-  },
-  absoluteFillNoEvents: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
-    pointerEvents: 'none',
-  },
-  ghostOverlay: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
-    backgroundColor: colors.surface,
-    pointerEvents: 'none',
-  },
+  ghost: { backgroundColor: colors.cardHigh },
   disabled: { opacity: 0.45 },
   label: { color: colors.text, fontSize: 16, fontWeight: '600' },
   labelSm: { fontSize: 14 },

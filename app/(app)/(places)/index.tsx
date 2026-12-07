@@ -7,7 +7,7 @@ import { Stack, useRouter } from 'expo-router';
 import { HeaderButton } from '@/components/HeaderButton';
 import { useFavoritePlaces, useRatePlace, type FavoritePlace } from '@/hooks/useFavoritePlaces';
 import { useProfile } from '@/hooks/useProfile';
-import { GlassCard } from '@/components/GlassCard';
+import { Card } from '@/components/Card';
 import { RatingPill } from '@/components/RatingPill';
 import { openDirections } from '@/utils/openDirections';
 import { colors, radii } from '@/lib/theme';
@@ -81,7 +81,7 @@ export default function PlacesScreen() {
           ) : isError && places.length === 0 ? (
             <LoadError what="places" onRetry={refetch} />
           ) : filteredPlaces.length === 0 ? (
-            <GlassCard style={styles.emptyCard}>
+            <Card style={styles.emptyCard}>
               <Text style={styles.emptyText}>
                 {tab === 'want_to_try' ? 'No places to try yet' : 'No places marked as been-there yet'}
               </Text>
@@ -90,7 +90,7 @@ export default function PlacesScreen() {
                   ? 'Add a place you love, or wait for your group to add theirs.'
                   : 'Rate a place you\'ve visited to see it here.'}
               </Text>
-            </GlassCard>
+            </Card>
           ) : (
             filteredPlaces.map((place) => (
               <PlaceCard
@@ -126,7 +126,7 @@ function PlaceCard({
   return (
     // Not one big button: the directions link and rating pills are buttons
     // themselves, and a button inside a button is invalid on web.
-    <GlassCard style={styles.card}>
+    <Card style={styles.card}>
       <TouchableOpacity
         onPress={onPress}
         accessibilityRole="button"
@@ -173,7 +173,7 @@ function PlaceCard({
           />
         ))}
       </View>
-    </GlassCard>
+    </Card>
   );
 }
 

@@ -1,5 +1,8 @@
 export const colors = {
   bg: '#000000',
+  // Solid grouped surfaces (iOS secondary/tertiary system grouped background, dark).
+  card: '#1C1C1E',
+  cardHigh: '#2C2C2E',
   surface: 'rgba(255,255,255,0.06)',
   surfaceHigh: 'rgba(255,255,255,0.10)',
   border: 'rgba(255,255,255,0.10)',

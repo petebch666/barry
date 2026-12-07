@@ -4,6 +4,7 @@ import {
   StyleSheet,
   FlatList,
   TouchableOpacity,
+  Pressable,
   RefreshControl,
 } from 'react-native';
 import { LoadError } from '@/components/LoadError';
@@ -11,7 +12,8 @@ import { useRouter } from 'expo-router';
 import { useFeedPings, useFeedPingsRealtime } from '@/hooks/usePings';
 import { useGroups } from '@/hooks/useGroups';
 import { useProfile } from '@/hooks/useProfile';
-import { GlassCard } from '@/components/GlassCard';
+import { Card } from '@/components/Card';
+import { GlassSurface } from '@/components/GlassSurface';
 import { Badge } from '@/components/Badge';
 import { colors } from '@/lib/theme';
 import { openDirections } from '@/utils/openDirections';
@@ -34,6 +36,7 @@ export default function FeedScreen() {
   // A failed groups load must not look like "no groups yet".
   const loadFailed = (isError && !pings) || (groupsError && !groups);
   const initialized = !isLoading && !groupsLoading && !loadFailed;
+  const dim = !hasGroups && initialized;
 
   return (
     <View style={styles.root}>
@@ -42,17 +45,24 @@ export default function FeedScreen() {
         contentInsetAdjustmentBehavior="automatic"
         ListHeaderComponent={
           <View style={styles.orbSection}>
-            <TouchableOpacity
-              style={[styles.orb, !hasGroups && initialized && styles.orbDim]}
-              onPress={hasGroups ? () => router.push('/create-ping') : () => router.push('/create-group')}
-              disabled={!initialized}
-              activeOpacity={0.75}
-              accessibilityRole="button"
-              accessibilityLabel={hasGroups ? 'Send a ping' : 'Create your first group'}
+            {/* The one floating control on the feed, so it gets real glass. */}
+            <GlassSurface
+              tintColor={dim ? undefined : colors.accent}
+              interactive
+              style={styles.orb}
+              fallbackStyle={dim ? styles.orbFallbackDim : styles.orbFallback}
             >
-              <Text style={styles.orbIcon}>◎</Text>
-              <Text style={styles.orbLabel}>{hasGroups ? 'Ping' : 'Create group'}</Text>
-            </TouchableOpacity>
+              <Pressable
+                style={styles.orbPress}
+                onPress={hasGroups ? () => router.push('/create-ping') : () => router.push('/create-group')}
+                disabled={!initialized}
+                accessibilityRole="button"
+                accessibilityLabel={hasGroups ? 'Send a ping' : 'Create your first group'}
+              >
+                <Text style={styles.orbIcon}>◎</Text>
+                <Text style={styles.orbLabel}>{hasGroups ? 'Ping' : 'Create group'}</Text>
+              </Pressable>
+            </GlassSurface>
           </View>
         }
         data={pings ?? []}
@@ -98,7 +108,7 @@ function PingCard({ ping, isOut }: { ping: FeedPing; isOut: boolean }) {
   const confirmedPlace = ping.status === 'confirmed' ? ping.places : null;
 
   return (
-    <GlassCard style={[styles.card, confirmedPlace && styles.cardConfirmed, isOut && styles.cardOut]}>
+    <Card style={[styles.card, confirmedPlace && styles.cardConfirmed, isOut && styles.cardOut]}>
       <TouchableOpacity
         onPress={() => router.push(`/(app)/(feed)/ping/${ping.id}`)}
         accessibilityRole="button"
@@ -149,7 +159,7 @@ function PingCard({ ping, isOut }: { ping: FeedPing; isOut: boolean }) {
           <Text style={styles.directionsBtnText}>Get directions →</Text>
         </TouchableOpacity>
       )}
-    </GlassCard>
+    </Card>
   );
 }
 
@@ -169,18 +179,13 @@ const styles = StyleSheet.create({
     width: ORB_SIZE,
     height: ORB_SIZE,
     borderRadius: ORB_SIZE / 2,
+  },
+  orbPress: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 2 },
+  orbFallback: {
     backgroundColor: colors.accent,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 2,
     boxShadow: '0px 4px 16px rgba(124,58,237,0.55)',
   },
-  orbDim: {
-    backgroundColor: colors.surface,
-    boxShadow: 'none',
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.15)',
-  },
+  orbFallbackDim: { backgroundColor: colors.cardHigh },
   orbIcon: { fontSize: 28, color: colors.text, lineHeight: 32 },
   orbLabel: {
     fontSize: 13,

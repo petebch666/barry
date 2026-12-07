@@ -11,7 +11,6 @@ import {
   ScrollView,
 } from 'react-native';
 import { showAlert } from '@/lib/alert';
-import { BlurView } from 'expo-blur';
 import * as WebBrowser from 'expo-web-browser';
 import { makeRedirectUri } from 'expo-auth-session';
 import { useRouter } from 'expo-router';
@@ -109,19 +108,6 @@ export default function SignInScreen() {
           </View>
 
           <View style={styles.card}>
-            <BlurView
-              tint="dark"
-              intensity={50}
-              style={styles.absoluteFillNoEvents}
-            />
-            <View style={styles.cardOverlay} />
-
-            {/*
-              Content must be in a positioned (position:relative) wrapper so it
-              paints above the absolute overlays in CSS stacking order. Without
-              this, static HTML inputs are painted before position:absolute
-              elements and end up visually hidden behind the BlurView/overlay.
-            */}
             <View style={styles.cardContent}>
               <TextInput
                 style={styles.input}
@@ -228,12 +214,6 @@ function OAuthButton({
       accessibilityRole="button"
       accessibilityLabel={label}
     >
-      <BlurView
-        tint="dark"
-        intensity={40}
-        style={styles.absoluteFillNoEvents}
-      />
-      <View style={styles.oauthBtnOverlay} />
       <View style={styles.oauthContent}>
         {loading ? (
           <ActivityIndicator color={colors.text} />
@@ -275,28 +255,10 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.20)',
+    backgroundColor: colors.card,
     padding: 20,
     gap: 12,
   },
-  absoluteFillNoEvents: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
-    pointerEvents: 'none',
-  },
-  cardOverlay: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
-    backgroundColor: colors.surface,
-    pointerEvents: 'none',
-  },
-  // position:relative makes this a positioned element, which paints AFTER the
-  // absolute overlays (BlurView, cardOverlay) in the CSS stacking order.
   cardContent: {
     position: 'relative',
     gap: 12,
@@ -352,19 +314,11 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     borderWidth: 1,
     borderColor: colors.border,
+    backgroundColor: colors.cardHigh,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 10,
-  },
-  oauthBtnOverlay: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
-    backgroundColor: colors.surface,
-    pointerEvents: 'none',
   },
   oauthContent: {
     position: 'relative',
