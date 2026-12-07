@@ -1,16 +1,16 @@
 import { View, Text, StyleSheet, TouchableOpacity, ActivityIndicator, ScrollView } from 'react-native';
 import { LoadError } from '@/components/LoadError';
 import { showAlert, confirmAction } from '@/lib/alert';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
+import { ScreenScroll } from '@/components/ScreenScroll';
 import { useGoBack } from '@/lib/navigation';
-import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFavoritePlaces, useRatePlace } from '@/hooks/useFavoritePlaces';
 import { useProfile, useDeleteSavedPlace } from '@/hooks/useProfile';
 import { GlassCard } from '@/components/GlassCard';
 import { RatingPill } from '@/components/RatingPill';
 import PlaceMapPreview from '@/components/PlaceMapPreview';
 import { openDirections } from '@/utils/openDirections';
-import { colors, BOTTOM_TAB_PADDING } from '@/lib/theme';
+import { colors } from '@/lib/theme';
 import type { PlaceRatingValue } from '@/schemas';
 
 const RATING_VALUES: PlaceRatingValue[] = ['loved_it', 'it_was_fine', 'not_for_me', 'want_to_try'];
@@ -35,9 +35,9 @@ export default function PlaceDetailScreen() {
   if (isError && !place) {
     return (
       <View style={styles.root}>
-        <SafeAreaView style={{ flex: 1 }}>
+        <ScreenScroll>
           <LoadError what="this place" onRetry={refetch} />
-        </SafeAreaView>
+        </ScreenScroll>
       </View>
     );
   }
@@ -53,12 +53,9 @@ export default function PlaceDetailScreen() {
   if (!place) {
     return (
       <View style={styles.root}>
-        <SafeAreaView style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12 }}>
+        <ScreenScroll contentContainerStyle={{ alignItems: 'center', paddingTop: 40 }}>
           <Text style={{ fontSize: 16, color: colors.textSecondary }}>This place no longer exists.</Text>
-          <TouchableOpacity onPress={() => goBack()} accessibilityRole="button">
-            <Text style={{ fontSize: 16, color: colors.accent, fontWeight: '600' }}>‹ Back</Text>
-          </TouchableOpacity>
-        </SafeAreaView>
+        </ScreenScroll>
       </View>
     );
   }
@@ -86,87 +83,80 @@ export default function PlaceDetailScreen() {
 
   return (
     <View style={styles.root}>
-      <SafeAreaView style={styles.safeArea} edges={['top']}>
-        <View style={styles.navBar}>
-          <TouchableOpacity onPress={() => goBack()} accessibilityRole="button" accessibilityLabel="Go back">
-            <Text style={styles.backText}>‹ Back</Text>
-          </TouchableOpacity>
+      <Stack.Screen options={{ title: place.name }} />
+      <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={styles.scroll}>
+        <GlassCard style={styles.section}>
+          <Text style={styles.placeName}>{place.name}</Text>
+          {place.category && <Text style={styles.category}>{place.category}</Text>}
+          {place.address && (
+            <TouchableOpacity
+              onPress={() => openDirections(place.latitude, place.longitude, place.name)}
+              accessibilityRole="button"
+              accessibilityLabel={`Get directions to ${place.name}`}
+            >
+              <Text style={[styles.address, styles.addressLink]}>{place.address}</Text>
+            </TouchableOpacity>
+          )}
+          <PlaceMapPreview latitude={place.latitude} longitude={place.longitude} name={place.name} />
+          <Text style={styles.attribution}>
+            {isOwner ? 'Added by you' : `Added by ${place.profiles?.display_name ?? 'a group member'}`}
+          </Text>
+        </GlassCard>
+
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>Your rating</Text>
+          <View style={styles.pillRow}>
+            {RATING_VALUES.map((r) => (
+              <RatingPill
+                key={r}
+                rating={r}
+                selected={myRating === r}
+                onPress={() => ratePlace({ place_id: place.id, rating: r })}
+              />
+            ))}
+          </View>
         </View>
 
-        <ScrollView contentContainerStyle={styles.scroll}>
-          <GlassCard style={styles.section}>
-            <Text style={styles.placeName}>{place.name}</Text>
-            {place.category && <Text style={styles.category}>{place.category}</Text>}
-            {place.address && (
-              <TouchableOpacity
-                onPress={() => openDirections(place.latitude, place.longitude, place.name)}
-                accessibilityRole="button"
-                accessibilityLabel={`Get directions to ${place.name}`}
-              >
-                <Text style={[styles.address, styles.addressLink]}>{place.address}</Text>
-              </TouchableOpacity>
-            )}
-            <PlaceMapPreview latitude={place.latitude} longitude={place.longitude} name={place.name} />
-            <Text style={styles.attribution}>
-              {isOwner ? 'Added by you' : `Added by ${place.profiles?.display_name ?? 'a group member'}`}
-            </Text>
-          </GlassCard>
-
+        {place.place_ratings.length > 0 && (
           <View style={styles.section}>
-            <Text style={styles.sectionTitle}>Your rating</Text>
-            <View style={styles.pillRow}>
-              {RATING_VALUES.map((r) => (
-                <RatingPill
-                  key={r}
-                  rating={r}
-                  selected={myRating === r}
-                  onPress={() => ratePlace({ place_id: place.id, rating: r })}
-                />
-              ))}
-            </View>
+            <Text style={styles.sectionTitle}>What your group thinks</Text>
+            {place.place_ratings.map((r) => (
+              <View key={r.user_id} style={styles.raterRow}>
+                <Text style={styles.raterName}>
+                  {r.user_id === profile?.id ? 'You' : r.profiles?.display_name ?? 'A group member'}
+                </Text>
+                <Text style={styles.raterRating}>{RATING_LABEL[r.rating]}</Text>
+              </View>
+            ))}
           </View>
+        )}
 
-          {place.place_ratings.length > 0 && (
-            <View style={styles.section}>
-              <Text style={styles.sectionTitle}>What your group thinks</Text>
-              {place.place_ratings.map((r) => (
-                <View key={r.user_id} style={styles.raterRow}>
-                  <Text style={styles.raterName}>
-                    {r.user_id === profile?.id ? 'You' : r.profiles?.display_name ?? 'A group member'}
-                  </Text>
-                  <Text style={styles.raterRating}>{RATING_LABEL[r.rating]}</Text>
-                </View>
-              ))}
-            </View>
-          )}
-
-          {isOwner && (
-            <View style={styles.section}>
-              <TouchableOpacity
-                style={styles.editBtn}
-                onPress={() => router.push({ pathname: '/add-saved-place', params: { placeId: place.id } })}
-                accessibilityRole="button"
-                accessibilityLabel="Edit place"
-              >
-                <Text style={styles.editBtnText}>Edit</Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={[styles.dangerBtn, isDeleting && { opacity: 0.5 }]}
-                onPress={handleDelete}
-                disabled={isDeleting}
-                accessibilityRole="button"
-                accessibilityLabel="Delete place"
-              >
-                {isDeleting ? (
-                  <ActivityIndicator color={colors.error} />
-                ) : (
-                  <Text style={styles.dangerBtnText}>Delete place</Text>
-                )}
-              </TouchableOpacity>
-            </View>
-          )}
-        </ScrollView>
-      </SafeAreaView>
+        {isOwner && (
+          <View style={styles.section}>
+            <TouchableOpacity
+              style={styles.editBtn}
+              onPress={() => router.push({ pathname: '/add-saved-place', params: { placeId: place.id } })}
+              accessibilityRole="button"
+              accessibilityLabel="Edit place"
+            >
+              <Text style={styles.editBtnText}>Edit</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={[styles.dangerBtn, isDeleting && { opacity: 0.5 }]}
+              onPress={handleDelete}
+              disabled={isDeleting}
+              accessibilityRole="button"
+              accessibilityLabel="Delete place"
+            >
+              {isDeleting ? (
+                <ActivityIndicator color={colors.error} />
+              ) : (
+                <Text style={styles.dangerBtnText}>Delete place</Text>
+              )}
+            </TouchableOpacity>
+          </View>
+        )}
+      </ScrollView>
     </View>
   );
 }
@@ -177,7 +167,7 @@ const styles = StyleSheet.create({
   navBar: { paddingHorizontal: 20, paddingTop: 4, paddingBottom: 8 },
   backBtn: { paddingVertical: 4, alignSelf: 'flex-start' },
   backText: { fontSize: 17, color: colors.accent, fontWeight: '500' },
-  scroll: { padding: 16, gap: 12, paddingBottom: BOTTOM_TAB_PADDING },
+  scroll: { padding: 16, gap: 12, paddingBottom: 24 },
   section: { padding: 16, gap: 8 },
   sectionTitle: { fontSize: 15, fontWeight: '700', color: colors.text },
   placeName: { fontSize: 22, fontWeight: '700', color: colors.text },

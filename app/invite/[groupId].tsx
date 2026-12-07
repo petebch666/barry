@@ -2,13 +2,13 @@ import {
   View,
   Text,
   StyleSheet,
-  TouchableOpacity,
   Share,
   ActivityIndicator,
 } from 'react-native';
 import { showAlert } from '@/lib/alert';
 import * as Clipboard from 'expo-clipboard';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { Stack, useLocalSearchParams } from 'expo-router';
+import { HeaderButton } from '@/components/HeaderButton';
 import { useGoBack } from '@/lib/navigation';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useGroup, useInviteLink } from '@/hooks/useGroups';
@@ -18,8 +18,7 @@ import { colors } from '@/lib/theme';
 
 export default function InviteModal() {
   const { groupId } = useLocalSearchParams<{ groupId: string }>();
-  const goBack = useGoBack({ pathname: '/(app)/(groups)/[id]', params: { id: groupId } });
-  const router = useRouter();
+  const goBack = useGoBack({ pathname: '/(app)/(profile)/group/[id]', params: { id: groupId } });
   const { data: group } = useGroup(groupId);
   const { data: inviteLink, isLoading } = useInviteLink(groupId);
 
@@ -45,19 +44,12 @@ export default function InviteModal() {
 
   return (
     <View style={styles.root}>
-      <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
-        <View style={styles.navBar}>
-          <View style={{ width: 56 }} />
-          <Text style={styles.title}>Invite people</Text>
-          <TouchableOpacity
-            onPress={() => goBack()}
-            accessibilityRole="button"
-            accessibilityLabel="Close"
-          >
-            <Text style={styles.doneText}>Done</Text>
-          </TouchableOpacity>
-        </View>
-
+      <SafeAreaView style={styles.container} edges={['bottom']}>
+        <Stack.Screen
+          options={{
+            headerRight: () => <HeaderButton label="Done" prominent onPress={goBack} accessibilityLabel="Close" />,
+          }}
+        />
         <View style={styles.content}>
           {group && (
             <View style={styles.groupInfo}>

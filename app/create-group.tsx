@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import {
-  View, Text, StyleSheet, TextInput, TouchableOpacity,
-  ActivityIndicator, KeyboardAvoidingView, Platform,
+  View, Text, StyleSheet, TextInput, 
+  KeyboardAvoidingView, Platform,
 } from 'react-native';
 import { showAlert } from '@/lib/alert';
-import { useRouter } from 'expo-router';
+import { Stack, useRouter } from 'expo-router';
+import { HeaderButton } from '@/components/HeaderButton';
 import { useGoBack } from '@/lib/navigation';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useCreateGroup } from '@/hooks/useGroups';
@@ -25,7 +26,7 @@ export default function CreateGroupModal() {
     }
     try {
       const group = await createGroup({ name: trimmed, description: description.trim() || undefined });
-      router.replace(`/(app)/(groups)/${group.id}` as never);
+      router.replace(`/(app)/(profile)/group/${group.id}` as never);
     } catch (err) {
       showAlert('Error', err instanceof Error ? err.message : 'Could not create group.');
     }
@@ -39,32 +40,13 @@ export default function CreateGroupModal() {
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         style={{ flex: 1 }}
       >
-        <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
-          <View style={styles.navBar}>
-            <TouchableOpacity
-              onPress={() => goBack()}
-              accessibilityRole="button"
-              accessibilityLabel="Cancel"
-            >
-              <Text style={styles.cancelText}>Cancel</Text>
-            </TouchableOpacity>
-            <Text style={styles.title}>New Group</Text>
-            <TouchableOpacity
-              onPress={submit}
-              disabled={!canSubmit}
-              accessibilityRole="button"
-              accessibilityLabel="Create group"
-            >
-              {isPending ? (
-                <ActivityIndicator color={colors.accent} />
-              ) : (
-                <Text style={[styles.createText, !canSubmit && styles.createDisabled]}>
-                  Create
-                </Text>
-              )}
-            </TouchableOpacity>
-          </View>
-
+        <SafeAreaView style={styles.container} edges={['bottom']}>
+          <Stack.Screen
+            options={{
+              headerLeft: () => <HeaderButton label="Cancel" onPress={goBack} />,
+              headerRight: () => <HeaderButton label="Create" prominent onPress={submit} disabled={!canSubmit} loading={isPending} accessibilityLabel="Create group" />,
+            }}
+          />
           <View style={styles.form}>
             <Text style={styles.label}>Group name</Text>
             <TextInput

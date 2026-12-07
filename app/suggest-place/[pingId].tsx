@@ -1,10 +1,11 @@
 import { useState, useEffect } from 'react';
 import {
-  View, Text, StyleSheet, TextInput, TouchableOpacity, ActivityIndicator,
+  View, Text, StyleSheet, TextInput, TouchableOpacity, 
   KeyboardAvoidingView, Platform, ScrollView,
 } from 'react-native';
 import { showAlert } from '@/lib/alert';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { Stack, useLocalSearchParams } from 'expo-router';
+import { HeaderButton } from '@/components/HeaderButton';
 import { useGoBack } from '@/lib/navigation';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useSuggestPlace } from '@/hooks/usePlaces';
@@ -19,7 +20,6 @@ type Mode = 'favorites' | 'manual';
 export default function SuggestPlaceModal() {
   const { pingId } = useLocalSearchParams<{ pingId: string }>();
   const goBack = useGoBack({ pathname: '/(app)/(feed)/ping/[id]', params: { id: pingId } });
-  const router = useRouter();
   const { mutateAsync: suggestPlace, isPending } = useSuggestPlace();
   const { data: ping } = usePing(pingId);
   const { data: favoritePlaces = [] } = useGroupFavoritePlaces(ping?.group_id ?? '');
@@ -83,30 +83,15 @@ export default function SuggestPlaceModal() {
 
   return (
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
-      <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
-        <View style={styles.header}>
-          <TouchableOpacity onPress={() => goBack()} accessibilityRole="button" accessibilityLabel="Cancel">
-            <Text style={styles.cancel}>Cancel</Text>
-          </TouchableOpacity>
-          <Text style={styles.title}>Suggest a Place</Text>
-          {mode === 'manual' ? (
-            <TouchableOpacity
-              onPress={submit}
-              disabled={isPending || !canAdd}
-              accessibilityRole="button"
-              accessibilityLabel="Add place"
-            >
-              {isPending ? (
-                <ActivityIndicator color={colors.accent} />
-              ) : (
-                <Text style={[styles.add, !canAdd && styles.addDisabled]}>Add</Text>
-              )}
-            </TouchableOpacity>
-          ) : (
-            <View style={{ width: 40 }} />
-          )}
-        </View>
-
+      <SafeAreaView style={styles.container} edges={['bottom']}>
+        <Stack.Screen
+          options={{
+            headerLeft: () => <HeaderButton label="Cancel" onPress={goBack} />,
+            headerRight: mode === 'manual'
+              ? () => <HeaderButton label="Add" prominent onPress={submit} disabled={!canAdd} loading={isPending} accessibilityLabel="Add place" />
+              : undefined,
+          }}
+        />
         <View style={styles.modeRow}>
           <TouchableOpacity
             style={[styles.modeChip, mode === 'favorites' && styles.modeChipActive]}

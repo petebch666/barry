@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import {
-  View, Text, StyleSheet, TextInput, TouchableOpacity, ActivityIndicator,
+  View, Text, StyleSheet, TextInput, 
   KeyboardAvoidingView, Platform,
 } from 'react-native';
-import { useRouter } from 'expo-router';
+import { Stack } from 'expo-router';
+import { HeaderButton } from '@/components/HeaderButton';
 import { useGoBack } from '@/lib/navigation';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useChangePassword } from '@/hooks/useAuth';
@@ -12,7 +13,6 @@ import { ChangePasswordSchema } from '@/schemas';
 import { colors, radii } from '@/lib/theme';
 
 export default function ChangePasswordModal() {
-  const router = useRouter();
   const goBack = useGoBack('/(app)/(profile)/settings');
   const [current, setCurrent] = useState('');
   const [next, setNext] = useState('');
@@ -38,17 +38,13 @@ export default function ChangePasswordModal() {
   return (
     <View style={styles.root}>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
-          <View style={styles.navBar}>
-            <TouchableOpacity onPress={() => goBack()} accessibilityRole="button" accessibilityLabel="Cancel">
-              <Text style={styles.cancelText}>Cancel</Text>
-            </TouchableOpacity>
-            <Text style={styles.title}>Change password</Text>
-            <TouchableOpacity onPress={submit} disabled={isPending} accessibilityRole="button" accessibilityLabel="Save password">
-              {isPending ? <ActivityIndicator color={colors.accent} /> : <Text style={styles.saveText}>Save</Text>}
-            </TouchableOpacity>
-          </View>
-
+        <SafeAreaView style={styles.container} edges={['bottom']}>
+          <Stack.Screen
+            options={{
+              headerLeft: () => <HeaderButton label="Cancel" onPress={goBack} />,
+              headerRight: () => <HeaderButton label="Save" prominent onPress={submit} loading={isPending} accessibilityLabel="Save password" />,
+            }}
+          />
           <View style={styles.form}>
             <Text style={styles.label}>Current password</Text>
             <TextInput

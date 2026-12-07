@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import {
   View, Text, StyleSheet, TextInput, TouchableOpacity,
-  ActivityIndicator, KeyboardAvoidingView, Platform,
+  KeyboardAvoidingView, Platform,
 } from 'react-native';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { Stack, useLocalSearchParams } from 'expo-router';
+import { HeaderButton } from '@/components/HeaderButton';
 import { useGoBack } from '@/lib/navigation';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { showAlert } from '@/lib/alert';
@@ -14,7 +15,6 @@ import { colors, radii } from '@/lib/theme';
 const MAX_LENGTH = 1000;
 
 export default function FeedbackModal() {
-  const router = useRouter();
   const goBack = useGoBack('/(app)/(feed)');
   const params = useLocalSearchParams<{ pingId?: string; rating?: string }>();
   const pingId = params.pingId;
@@ -48,26 +48,14 @@ export default function FeedbackModal() {
   return (
     <View style={styles.root}>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
-        <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
-          <View style={styles.navBar}>
-            <TouchableOpacity onPress={() => goBack()} accessibilityRole="button" accessibilityLabel="Cancel">
-              <Text style={styles.cancelText}>Cancel</Text>
-            </TouchableOpacity>
-            <Text style={styles.title}>{isOutcome ? 'How did it go?' : 'Send feedback'}</Text>
-            <TouchableOpacity
-              onPress={submit}
-              disabled={!canSubmit}
-              accessibilityRole="button"
-              accessibilityLabel="Send feedback"
-            >
-              {isPending ? (
-                <ActivityIndicator color={colors.accent} />
-              ) : (
-                <Text style={[styles.sendText, !canSubmit && styles.sendDisabled]}>Send</Text>
-              )}
-            </TouchableOpacity>
-          </View>
-
+        <SafeAreaView style={styles.container} edges={['bottom']}>
+          <Stack.Screen
+            options={{
+              title: isOutcome ? 'How did it go?' : 'Send feedback',
+              headerLeft: () => <HeaderButton label="Cancel" onPress={goBack} />,
+              headerRight: () => <HeaderButton label="Send" prominent onPress={submit} disabled={!canSubmit} loading={isPending} accessibilityLabel="Send feedback" />,
+            }}
+          />
           <View style={styles.form}>
             <Text style={styles.label}>
               {isOutcome ? 'Choosing the place went…' : 'Overall, Barry is… (optional)'}

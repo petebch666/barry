@@ -31,7 +31,7 @@ export default function JoinGroupScreen() {
     if (!group) return;
     try {
       await joinGroup(code ?? '');
-      router.replace(`/(app)/(groups)/${group.id}` as never);
+      router.replace(`/(app)/(profile)/group/${group.id}` as never);
     } catch (err) {
       showAlert('Error', err instanceof Error ? err.message : 'Could not join this group.');
     }
@@ -47,7 +47,7 @@ export default function JoinGroupScreen() {
 
   return (
     <View style={styles.root}>
-      <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
+      <SafeAreaView style={styles.container} edges={['bottom']}>
         <View style={styles.content}>
           <Text style={styles.title}>You're invited!</Text>
 

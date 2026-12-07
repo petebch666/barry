@@ -13,18 +13,15 @@ import {
 } from 'react-native';
 import { showAlert, confirmAction } from '@/lib/alert';
 import { useRouter } from 'expo-router';
-import { useGoBack } from '@/lib/navigation';
-import { SafeAreaView } from 'react-native-safe-area-context';
 import * as Notifications from 'expo-notifications';
 import { registerPushToken, deregisterPushToken } from '@/hooks/usePushToken';
 import { useProfile, useExportMyData, useDeleteAccount } from '@/hooks/useProfile';
 import { exportFileName, formatExport } from '@/utils/exportFile';
 import { GlassCard } from '@/components/GlassCard';
-import { colors, BOTTOM_TAB_PADDING } from '@/lib/theme';
+import { colors } from '@/lib/theme';
 
 export default function SettingsScreen() {
   const router = useRouter();
-  const goBack = useGoBack('/(app)/(profile)');
   const { data: profile } = useProfile();
   const [notificationsEnabled, setNotificationsEnabled] = useState(false);
   const [notifLoading, setNotifLoading] = useState(false);
@@ -100,98 +97,88 @@ export default function SettingsScreen() {
 
   return (
     <View style={styles.root}>
-      <SafeAreaView style={styles.container} edges={['top']}>
-        <View style={styles.navBar}>
-          <TouchableOpacity onPress={() => goBack()} style={styles.backBtn}>
-            <Text style={styles.backText}>‹ Back</Text>
-          </TouchableOpacity>
-          <Text style={styles.title}>Settings</Text>
-          <View style={{ width: 60 }} />
-        </View>
-
-        <ScrollView contentContainerStyle={styles.content}>
-          <Text style={styles.sectionLabel}>NOTIFICATIONS</Text>
-          <GlassCard style={styles.card}>
-            <View style={styles.settingRow}>
-              <View style={styles.settingText}>
-                <Text style={styles.settingLabel}>Push notifications</Text>
-                <Text style={styles.settingSubLabel}>
-                  Pings, voting starts, and meetup confirmations
-                </Text>
-              </View>
-              <Switch
-                value={notificationsEnabled}
-                onValueChange={toggleNotifications}
-                disabled={notifLoading}
-                trackColor={{ true: colors.accent }}
-                accessibilityLabel="Toggle push notifications"
-              />
+      <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={styles.content}>
+        <Text style={styles.sectionLabel}>NOTIFICATIONS</Text>
+        <GlassCard style={styles.card}>
+          <View style={styles.settingRow}>
+            <View style={styles.settingText}>
+              <Text style={styles.settingLabel}>Push notifications</Text>
+              <Text style={styles.settingSubLabel}>
+                Pings, voting starts, and meetup confirmations
+              </Text>
             </View>
-          </GlassCard>
+            <Switch
+              value={notificationsEnabled}
+              onValueChange={toggleNotifications}
+              disabled={notifLoading}
+              trackColor={{ true: colors.accent }}
+              accessibilityLabel="Toggle push notifications"
+            />
+          </View>
+        </GlassCard>
 
-          <Text style={[styles.sectionLabel, { marginTop: 28 }]}>BETA</Text>
-          <GlassCard style={styles.card}>
-            <TouchableOpacity
-              style={styles.destructiveRow}
-              onPress={() => router.push('/feedback')}
-              accessibilityRole="button"
-              accessibilityLabel="Send feedback"
-            >
-              <Text style={styles.settingLabel}>Send feedback</Text>
-              <Text style={styles.chevron}>›</Text>
-            </TouchableOpacity>
-          </GlassCard>
-          <Text style={styles.destructiveHint}>
-            A bug, something confusing, an idea: it goes straight to the developer.
-          </Text>
+        <Text style={[styles.sectionLabel, { marginTop: 28 }]}>BETA</Text>
+        <GlassCard style={styles.card}>
+          <TouchableOpacity
+            style={styles.destructiveRow}
+            onPress={() => router.push('/feedback')}
+            accessibilityRole="button"
+            accessibilityLabel="Send feedback"
+          >
+            <Text style={styles.settingLabel}>Send feedback</Text>
+            <Text style={styles.chevron}>›</Text>
+          </TouchableOpacity>
+        </GlassCard>
+        <Text style={styles.destructiveHint}>
+          A bug, something confusing, an idea: it goes straight to the developer.
+        </Text>
 
-          <Text style={[styles.sectionLabel, { marginTop: 28 }]}>ACCOUNT</Text>
-          <GlassCard style={styles.card}>
-            <TouchableOpacity
-              style={styles.destructiveRow}
-              onPress={() => router.push('/change-password')}
-              accessibilityRole="button"
-              accessibilityLabel="Change password"
-            >
-              <Text style={styles.settingLabel}>Change password</Text>
+        <Text style={[styles.sectionLabel, { marginTop: 28 }]}>ACCOUNT</Text>
+        <GlassCard style={styles.card}>
+          <TouchableOpacity
+            style={styles.destructiveRow}
+            onPress={() => router.push('/change-password')}
+            accessibilityRole="button"
+            accessibilityLabel="Change password"
+          >
+            <Text style={styles.settingLabel}>Change password</Text>
+            <Text style={styles.chevron}>›</Text>
+          </TouchableOpacity>
+        </GlassCard>
+        <GlassCard style={[styles.card, { marginTop: 16 }]}>
+          <TouchableOpacity
+            style={styles.destructiveRow}
+            onPress={exportData}
+            disabled={isExporting}
+            accessibilityRole="button"
+            accessibilityLabel="Export my data"
+          >
+            <Text style={styles.settingLabel}>Export my data</Text>
+            {isExporting ? (
+              <ActivityIndicator color={colors.textTertiary} />
+            ) : (
               <Text style={styles.chevron}>›</Text>
-            </TouchableOpacity>
-          </GlassCard>
-          <GlassCard style={[styles.card, { marginTop: 16 }]}>
-            <TouchableOpacity
-              style={styles.destructiveRow}
-              onPress={exportData}
-              disabled={isExporting}
-              accessibilityRole="button"
-              accessibilityLabel="Export my data"
-            >
-              <Text style={styles.settingLabel}>Export my data</Text>
-              {isExporting ? (
-                <ActivityIndicator color={colors.textTertiary} />
-              ) : (
-                <Text style={styles.chevron}>›</Text>
-              )}
-            </TouchableOpacity>
-          </GlassCard>
-          <Text style={styles.destructiveHint}>
-            A copy of everything Barry stores about you, as a JSON file.
-          </Text>
-          <GlassCard style={[styles.card, { marginTop: 16 }]}>
-            <TouchableOpacity
-              style={styles.destructiveRow}
-              onPress={confirmDeleteAccount}
-              accessibilityRole="button"
-              accessibilityLabel="Delete my account"
-            >
-              <Text style={styles.destructiveLabel}>Delete my account</Text>
-              <Text style={styles.chevron}>›</Text>
-            </TouchableOpacity>
-          </GlassCard>
-          <Text style={styles.destructiveHint}>
-            Permanently removes your account and everything tied to it. Groups, pings and venues you created stay for the other members, without your name. This cannot be undone.
-          </Text>
-        </ScrollView>
-      </SafeAreaView>
+            )}
+          </TouchableOpacity>
+        </GlassCard>
+        <Text style={styles.destructiveHint}>
+          A copy of everything Barry stores about you, as a JSON file.
+        </Text>
+        <GlassCard style={[styles.card, { marginTop: 16 }]}>
+          <TouchableOpacity
+            style={styles.destructiveRow}
+            onPress={confirmDeleteAccount}
+            accessibilityRole="button"
+            accessibilityLabel="Delete my account"
+          >
+            <Text style={styles.destructiveLabel}>Delete my account</Text>
+            <Text style={styles.chevron}>›</Text>
+          </TouchableOpacity>
+        </GlassCard>
+        <Text style={styles.destructiveHint}>
+          Permanently removes your account and everything tied to it. Groups, pings and venues you created stay for the other members, without your name. This cannot be undone.
+        </Text>
+      </ScrollView>
     </View>
   );
 }
@@ -212,7 +199,7 @@ const styles = StyleSheet.create({
   content: {
     paddingHorizontal: 16,
     paddingTop: 8,
-    paddingBottom: BOTTOM_TAB_PADDING,
+    paddingBottom: 24,
     gap: 8,
   },
   sectionLabel: {

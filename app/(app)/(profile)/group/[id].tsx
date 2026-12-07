@@ -7,20 +7,19 @@ import {
   ActivityIndicator,
 } from 'react-native';
 import { LoadError } from '@/components/LoadError';
-import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useGoBack } from '@/lib/navigation';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
+import { HeaderButton } from '@/components/HeaderButton';
+import { ScreenScroll } from '@/components/ScreenScroll';
 import { useGroup, useGroupMembers } from '@/hooks/useGroups';
 import { useGroupPings } from '@/hooks/usePings';
 import { GlassCard } from '@/components/GlassCard';
 import { Badge } from '@/components/Badge';
-import { colors, BOTTOM_TAB_PADDING } from '@/lib/theme';
+import { colors } from '@/lib/theme';
 import type { Ping } from '@/schemas';
 
 export default function GroupDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
-  const goBack = useGoBack('/(app)/(profile)');
   const { data: group, isLoading: groupLoading, isError: groupError, refetch: refetchGroup } = useGroup(id);
   const { data: members = [], isLoading: membersLoading } = useGroupMembers(id);
   const { data: pings = [], isLoading: pingsLoading } = useGroupPings(id);
@@ -36,12 +35,7 @@ export default function GroupDetailScreen() {
   if (!group) {
     return (
       <View style={styles.root}>
-        <SafeAreaView edges={['top']} style={styles.container}>
-          <View style={styles.navBar}>
-            <TouchableOpacity onPress={() => goBack()} style={styles.backBtn}>
-              <Text style={styles.backText}>‹ Back</Text>
-            </TouchableOpacity>
-          </View>
+        <ScreenScroll>
           {groupError ? (
             <LoadError what="this group" onRetry={refetchGroup} />
           ) : (
@@ -49,7 +43,7 @@ export default function GroupDetailScreen() {
               <Text style={styles.errorText}>Group not found</Text>
             </View>
           )}
-        </SafeAreaView>
+        </ScreenScroll>
       </View>
     );
   }
@@ -59,38 +53,24 @@ export default function GroupDetailScreen() {
 
   return (
     <View style={styles.root}>
-      <SafeAreaView style={styles.container} edges={['top']}>
+      <Stack.Screen
+        options={{
+          title: group.name,
+          headerRight: () => (
+            <View style={styles.headerActions}>
+              <HeaderButton label="Invite" onPress={() => router.push(`/invite/${id}` as never)} accessibilityLabel="Share invite link" />
+              <HeaderButton label="Ping" prominent onPress={() => router.push('/create-ping')} accessibilityLabel="Send a ping" />
+            </View>
+          ),
+        }}
+      />
         <FlatList
+          contentInsetAdjustmentBehavior="automatic"
           data={[]}
           keyExtractor={() => ''}
           renderItem={null}
           ListHeaderComponent={
             <>
-              {/* Nav */}
-              <View style={styles.navBar}>
-                <TouchableOpacity onPress={() => goBack()} style={styles.backBtn}>
-                  <Text style={styles.backText}>‹ Back</Text>
-                </TouchableOpacity>
-                <View style={styles.headerActions}>
-                  <TouchableOpacity
-                    style={styles.actionBtn}
-                    onPress={() => router.push(`/invite/${id}` as never)}
-                    accessibilityRole="button"
-                    accessibilityLabel="Share invite link"
-                  >
-                    <Text style={styles.actionBtnText}>Invite</Text>
-                  </TouchableOpacity>
-                  <TouchableOpacity
-                    style={[styles.actionBtn, styles.actionBtnPrimary]}
-                    onPress={() => router.push('/create-ping')}
-                    accessibilityRole="button"
-                    accessibilityLabel="Send a ping"
-                  >
-                    <Text style={[styles.actionBtnText, { color: colors.text }]}>Ping!</Text>
-                  </TouchableOpacity>
-                </View>
-              </View>
-
               {/* Group header */}
               <GlassCard style={styles.groupCard}>
                 <View style={styles.groupAvatar}>
@@ -109,7 +89,7 @@ export default function GroupDetailScreen() {
                     {membersLoading ? 'Members' : `Members · ${members.length}`}
                   </Text>
                   <TouchableOpacity
-                    onPress={() => router.push(`/(app)/(groups)/${id}/members` as never)}
+                    onPress={() => router.push(`/(app)/(profile)/group/${id}/members` as never)}
                     accessibilityRole="button"
                     accessibilityLabel="Manage members"
                   >
@@ -167,12 +147,11 @@ export default function GroupDetailScreen() {
                 </View>
               )}
 
-              <View style={{ height: BOTTOM_TAB_PADDING }} />
+              <View style={{ height: 24 }} />
             </>
           }
           contentContainerStyle={styles.listContent}
         />
-      </SafeAreaView>
     </View>
   );
 }

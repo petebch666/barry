@@ -3,7 +3,8 @@ import {
   View, Text, StyleSheet, TouchableOpacity, ActivityIndicator, ScrollView, Modal,
 } from 'react-native';
 import { showAlert } from '@/lib/alert';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { Stack, useLocalSearchParams } from 'expo-router';
+import { HeaderButton } from '@/components/HeaderButton';
 import { useGoBack } from '@/lib/navigation';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import * as Location from 'expo-location';
@@ -32,7 +33,6 @@ const DEFAULT_REGION = { latitude: 48.8566, longitude: 2.3522 };
 export default function RsvpModal() {
   const { pingId } = useLocalSearchParams<{ pingId: string }>();
   const goBack = useGoBack({ pathname: '/(app)/(feed)/ping/[id]', params: { id: pingId } });
-  const router = useRouter();
   const { data: ping } = usePing(pingId);
   const { mutateAsync: upsertRsvp, isPending } = useUpsertRsvp();
 
@@ -119,15 +119,12 @@ export default function RsvpModal() {
   }
 
   return (
-    <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
-      <View style={styles.header}>
-        <TouchableOpacity onPress={() => goBack()} accessibilityRole="button" accessibilityLabel="Cancel">
-          <Text style={styles.cancel}>Cancel</Text>
-        </TouchableOpacity>
-        <Text style={styles.title}>Your RSVP</Text>
-        <View style={{ width: 56 }} />
-      </View>
-
+    <SafeAreaView style={styles.container} edges={['bottom']}>
+      <Stack.Screen
+        options={{
+          headerLeft: () => <HeaderButton label="Cancel" onPress={goBack} />,
+        }}
+      />
       <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
         {ping && (
           <View style={styles.pingPreview}>

@@ -3,7 +3,7 @@ import {
   View, Text, StyleSheet, TextInput, TouchableOpacity, ActivityIndicator,
   KeyboardAvoidingView, Platform,
 } from 'react-native';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { useGoBack } from '@/lib/navigation';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRequestPasswordReset } from '@/hooks/useAuth';
@@ -11,7 +11,6 @@ import { EmailAuthSchema } from '@/schemas';
 import { colors, radii } from '@/lib/theme';
 
 export default function ForgotPasswordScreen() {
-  const router = useRouter();
   const goBack = useGoBack('/(auth)/sign-in');
   const params = useLocalSearchParams<{ email?: string }>();
   const [email, setEmail] = useState(params.email ?? '');
