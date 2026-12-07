@@ -12,7 +12,7 @@ import { HeaderButton } from '@/components/HeaderButton';
 import { ScreenScroll } from '@/components/ScreenScroll';
 import { useGroup, useGroupMembers } from '@/hooks/useGroups';
 import { useGroupPings } from '@/hooks/usePings';
-import { GlassCard } from '@/components/GlassCard';
+import { Card } from '@/components/Card';
 import { Badge } from '@/components/Badge';
 import { colors } from '@/lib/theme';
 import type { Ping } from '@/schemas';
@@ -72,7 +72,7 @@ export default function GroupDetailScreen() {
           ListHeaderComponent={
             <>
               {/* Group header */}
-              <GlassCard style={styles.groupCard}>
+              <Card style={styles.groupCard}>
                 <View style={styles.groupAvatar}>
                   <Text style={styles.groupAvatarText}>{group.name[0].toUpperCase()}</Text>
                 </View>
@@ -80,10 +80,10 @@ export default function GroupDetailScreen() {
                 {group.description ? (
                   <Text style={styles.groupDesc}>{group.description}</Text>
                 ) : null}
-              </GlassCard>
+              </Card>
 
               {/* Members strip */}
-              <GlassCard style={styles.membersCard}>
+              <Card style={styles.membersCard}>
                 <View style={styles.membersHeader}>
                   <Text style={styles.membersTitle}>
                     {membersLoading ? 'Members' : `Members · ${members.length}`}
@@ -114,7 +114,7 @@ export default function GroupDetailScreen() {
                     )}
                   </View>
                 )}
-              </GlassCard>
+              </Card>
 
               {activePings.length > 0 && (
                 <Text style={styles.sectionLabel}>ACTIVE PINGS</Text>
@@ -166,11 +166,11 @@ function PingRow({ ping }: { ping: Ping }) {
       activeOpacity={0.75}
       style={styles.pingRowWrap}
     >
-      <GlassCard style={styles.pingRow}>
+      <Card style={styles.pingRow}>
         <Badge status={ping.status} />
         <Text style={styles.pingMessage} numberOfLines={2}>{ping.message}</Text>
         <Text style={styles.pingChevron}>›</Text>
-      </GlassCard>
+      </Card>
     </TouchableOpacity>
   );
 }

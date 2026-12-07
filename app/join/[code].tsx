@@ -4,8 +4,8 @@ import { showAlert } from '@/lib/alert';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useGroupByInviteCode, useJoinGroup } from '@/hooks/useGroups';
-import { GlassCard } from '@/components/GlassCard';
-import { GlassButton } from '@/components/GlassButton';
+import { Card } from '@/components/Card';
+import { Button } from '@/components/Button';
 import { colors } from '@/lib/theme';
 
 export default function JoinGroupScreen() {
@@ -40,7 +40,7 @@ export default function JoinGroupScreen() {
   if (isLoading || !group) {
     return (
       <View style={styles.root}>
-        <GlassButton label="" loading style={{ flex: 0 }} />
+        <Button label="" loading style={{ flex: 0 }} />
       </View>
     );
   }
@@ -51,7 +51,7 @@ export default function JoinGroupScreen() {
         <View style={styles.content}>
           <Text style={styles.title}>You're invited!</Text>
 
-          <GlassCard style={styles.card}>
+          <Card style={styles.card}>
             <View style={styles.groupAvatar}>
               <Text style={styles.groupAvatarText}>
                 {group.name[0]?.toUpperCase() ?? '?'}
@@ -61,9 +61,9 @@ export default function JoinGroupScreen() {
             {group.description ? (
               <Text style={styles.groupDesc}>{group.description}</Text>
             ) : null}
-          </GlassCard>
+          </Card>
 
-          <GlassButton
+          <Button
             label="Join group"
             loading={isJoining}
             onPress={handleJoin}

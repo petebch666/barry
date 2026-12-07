@@ -1,4 +1,5 @@
 import { StyleSheet, View, Text } from 'react-native';
+import { GlassSurface } from '@/components/GlassSurface';
 import WebView from 'react-native-webview';
 
 interface PingMapProps {
@@ -65,9 +66,11 @@ export default function PingMap({ barycenter, memberLocations, places }: PingMap
         scrollEnabled={false}
         originWhitelist={['*']}
       />
-      <View style={styles.label}>
-        <Text style={styles.labelText}>⭐ Meeting point</Text>
-      </View>
+      {/* A legend for the purple marker; glass because it floats over the map. */}
+      <GlassSurface style={styles.label} fallbackStyle={styles.labelFallback} pointerEvents="none">
+        <View style={styles.legendDot} />
+        <Text style={styles.labelText}>Meeting point</Text>
+      </GlassSurface>
     </View>
   );
 }
@@ -79,10 +82,14 @@ const styles = StyleSheet.create({
     position: 'absolute',
     bottom: 8,
     left: 8,
-    backgroundColor: 'rgba(0,0,0,0.6)',
-    borderRadius: 8,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    borderRadius: 100,
     paddingHorizontal: 10,
-    paddingVertical: 4,
+    paddingVertical: 5,
   },
+  labelFallback: { backgroundColor: 'rgba(0,0,0,0.6)' },
+  legendDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: '#7C3AED' },
   labelText: { color: '#FFF', fontSize: 12, fontWeight: '600' },
 });

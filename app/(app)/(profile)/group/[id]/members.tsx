@@ -13,7 +13,7 @@ import { HeaderButton } from '@/components/HeaderButton';
 import { ScreenScroll } from '@/components/ScreenScroll';
 import { useGroupMembers, useUpdateMemberRole, useRemoveMember } from '@/hooks/useGroups';
 import { useProfile } from '@/hooks/useProfile';
-import { GlassCard } from '@/components/GlassCard';
+import { Card } from '@/components/Card';
 import { colors } from '@/lib/theme';
 
 type Member = {
@@ -119,7 +119,7 @@ export default function MembersScreen() {
               const isLastAdmin = member.role === 'admin' && adminCount === 1;
 
               return (
-                <GlassCard style={styles.row}>
+                <Card style={styles.row}>
                   <View style={styles.avatar}>
                     <Text style={styles.avatarInitial}>
                       {member.profiles?.display_name?.[0]?.toUpperCase() ?? '?'}
@@ -167,7 +167,7 @@ export default function MembersScreen() {
                       </TouchableOpacity>
                     )}
                   </View>
-                </GlassCard>
+                </Card>
               );
             }}
           />

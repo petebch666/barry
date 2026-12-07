@@ -12,8 +12,8 @@ import { HeaderButton } from '@/components/HeaderButton';
 import { useGoBack } from '@/lib/navigation';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useGroup, useInviteLink } from '@/hooks/useGroups';
-import { GlassCard } from '@/components/GlassCard';
-import { GlassButton } from '@/components/GlassButton';
+import { Card } from '@/components/Card';
+import { Button } from '@/components/Button';
 import { colors } from '@/lib/theme';
 
 export default function InviteModal() {
@@ -60,7 +60,7 @@ export default function InviteModal() {
             </View>
           )}
 
-          <GlassCard style={styles.codeBox}>
+          <Card style={styles.codeBox}>
             {isLoading ? (
               <ActivityIndicator color={colors.accent} />
             ) : (
@@ -70,18 +70,18 @@ export default function InviteModal() {
                 <Text style={styles.linkPreview} numberOfLines={1}>{inviteLink ?? '—'}</Text>
               </>
             )}
-          </GlassCard>
+          </Card>
 
           <Text style={styles.hint}>
             Anyone with this link can join the group. The code doesn't expire.
           </Text>
 
-          <GlassButton
+          <Button
             label="Copy link"
             onPress={copyLink}
             disabled={!inviteLink || isLoading}
           />
-          <GlassButton
+          <Button
             label="Share…"
             variant="ghost"
             onPress={shareLink}

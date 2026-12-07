@@ -6,13 +6,15 @@ import { showAlert } from '@/lib/alert';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { HeaderButton } from '@/components/HeaderButton';
 import { useGoBack } from '@/lib/navigation';
-import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaProvider, SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Location from 'expo-location';
 import { useUpsertRsvp } from '@/hooks/useRsvps';
 import { usePing } from '@/hooks/usePings';
 import { colors, radii } from '@/lib/theme';
 import type { RsvpStatus } from '@/schemas';
 import PinMapPicker from '@/components/PinMapPicker';
+import { GlassControl } from '@/components/GlassControl';
+import { GlassSurface } from '@/components/GlassSurface';
 
 const STATUS_OPTIONS: { value: RsvpStatus; label: string; emoji: string; color: string }[] = [
   { value: 'in',    label: "I'm in!",       emoji: '✅', color: colors.success },
@@ -208,19 +210,9 @@ export default function RsvpModal() {
         {/* A Modal is a separate native root: without its own provider the
             insets are 0 and the header slides under the status bar. */}
         <SafeAreaProvider>
-          <SafeAreaView style={styles.modalContainer} edges={['top', 'bottom']}>
-            <View style={styles.modalHeader}>
-              <TouchableOpacity onPress={cancelMapModal} accessibilityRole="button" accessibilityLabel="Cancel">
-                <Text style={styles.modalCancel}>Cancel</Text>
-              </TouchableOpacity>
-              <Text style={styles.modalTitle}>
-                {locationMode === 'gps' ? 'Your location' : 'Set location'}
-              </Text>
-              <TouchableOpacity onPress={confirmMapLocation} disabled={locating} accessibilityRole="button" accessibilityLabel="Confirm">
-                <Text style={[styles.modalConfirm, locating && { opacity: 0.4 }]}>Confirm</Text>
-              </TouchableOpacity>
-            </View>
-
+          {/* Full bleed at the top so the controls float on glass over the map;
+              the bottom inset keeps the map credit off the home indicator. */}
+          <SafeAreaView style={styles.modalContainer} edges={['bottom']}>
             {locating ? (
               <View style={styles.modalLoading}>
                 <ActivityIndicator size="large" color={colors.accent} />
@@ -234,10 +226,35 @@ export default function RsvpModal() {
                 />
               </View>
             )}
+            <MapModalControls
+              title={locationMode === 'gps' ? 'Your location' : 'Set location'}
+              onCancel={cancelMapModal}
+              onConfirm={confirmMapLocation}
+              confirmDisabled={locating}
+            />
           </SafeAreaView>
         </SafeAreaProvider>
       </Modal>
     </SafeAreaView>
+  );
+}
+
+// Inside the Modal's own SafeAreaProvider, so the insets are the real ones.
+function MapModalControls({ title, onCancel, onConfirm, confirmDisabled }: {
+  title: string;
+  onCancel: () => void;
+  onConfirm: () => void;
+  confirmDisabled: boolean;
+}) {
+  const insets = useSafeAreaInsets();
+  return (
+    <View style={[styles.mapControls, { top: insets.top + 8 }]} pointerEvents="box-none">
+      <GlassControl label="Cancel" onPress={onCancel} />
+      <GlassSurface style={styles.mapTitle} fallbackStyle={styles.mapTitleFallback} pointerEvents="none">
+        <Text style={styles.modalTitle} numberOfLines={1}>{title}</Text>
+      </GlassSurface>
+      <GlassControl label="Confirm" prominent onPress={onConfirm} disabled={confirmDisabled} />
+    </View>
   );
 }
 
@@ -317,18 +334,24 @@ const styles = StyleSheet.create({
 
   // Map modal
   modalContainer: { flex: 1, backgroundColor: colors.bg },
-  modalHeader: {
+  mapControls: {
+    position: 'absolute',
+    left: 16,
+    right: 16,
     flexDirection: 'row',
-    justifyContent: 'space-between',
     alignItems: 'center',
-    paddingHorizontal: 20,
-    paddingVertical: 16,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.border,
+    justifyContent: 'space-between',
+    gap: 8,
   },
+  mapTitle: {
+    flexShrink: 1,
+    minHeight: 36,
+    paddingHorizontal: 14,
+    borderRadius: radii.pill,
+    justifyContent: 'center',
+  },
+  mapTitleFallback: { backgroundColor: 'rgba(28,28,30,0.92)' },
   modalTitle: { fontSize: 17, fontWeight: '600', color: colors.text },
-  modalCancel: { fontSize: 16, color: colors.textSecondary },
-  modalConfirm: { fontSize: 16, fontWeight: '600', color: colors.accent },
   modalLoading: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12 },
   modalLoadingText: { fontSize: 14, color: colors.textSecondary },
 });

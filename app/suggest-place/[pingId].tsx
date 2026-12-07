@@ -11,7 +11,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useSuggestPlace } from '@/hooks/usePlaces';
 import { usePing } from '@/hooks/usePings';
 import { useGroupFavoritePlaces } from '@/hooks/useFavoritePlaces';
-import { GlassCard } from '@/components/GlassCard';
+import { Card } from '@/components/Card';
 import { AddressAutocomplete } from '@/components/AddressAutocomplete';
 import { colors, radii } from '@/lib/theme';
 
@@ -133,7 +133,7 @@ export default function SuggestPlaceModal() {
                   accessibilityLabel={`Suggest ${place.name}`}
                   activeOpacity={0.75}
                 >
-                  <GlassCard style={styles.favoriteRow}>
+                  <Card style={styles.favoriteRow}>
                     <View style={styles.favoriteInfo}>
                       <Text style={styles.favoriteName}>{place.name}</Text>
                       {place.address && (
@@ -143,7 +143,7 @@ export default function SuggestPlaceModal() {
                         Added by {place.profiles?.display_name ?? 'a group member'}
                       </Text>
                     </View>
-                  </GlassCard>
+                  </Card>
                 </TouchableOpacity>
               ))
             )}

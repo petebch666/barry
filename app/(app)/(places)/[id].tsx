@@ -6,7 +6,7 @@ import { ScreenScroll } from '@/components/ScreenScroll';
 import { useGoBack } from '@/lib/navigation';
 import { useFavoritePlaces, useRatePlace } from '@/hooks/useFavoritePlaces';
 import { useProfile, useDeleteSavedPlace } from '@/hooks/useProfile';
-import { GlassCard } from '@/components/GlassCard';
+import { Card } from '@/components/Card';
 import { RatingPill } from '@/components/RatingPill';
 import PlaceMapPreview from '@/components/PlaceMapPreview';
 import { openDirections } from '@/utils/openDirections';
@@ -85,7 +85,7 @@ export default function PlaceDetailScreen() {
     <View style={styles.root}>
       <Stack.Screen options={{ title: place.name }} />
       <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={styles.scroll}>
-        <GlassCard style={styles.section}>
+        <Card style={styles.section}>
           <Text style={styles.placeName}>{place.name}</Text>
           {place.category && <Text style={styles.category}>{place.category}</Text>}
           {place.address && (
@@ -101,7 +101,7 @@ export default function PlaceDetailScreen() {
           <Text style={styles.attribution}>
             {isOwner ? 'Added by you' : `Added by ${place.profiles?.display_name ?? 'a group member'}`}
           </Text>
-        </GlassCard>
+        </Card>
 
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Your rating</Text>
