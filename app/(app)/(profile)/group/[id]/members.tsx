@@ -8,13 +8,13 @@ import {
 } from 'react-native';
 import { LoadError } from '@/components/LoadError';
 import { showAlert, confirmAction } from '@/lib/alert';
-import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useGoBack } from '@/lib/navigation';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
+import { HeaderButton } from '@/components/HeaderButton';
+import { ScreenScroll } from '@/components/ScreenScroll';
 import { useGroupMembers, useUpdateMemberRole, useRemoveMember } from '@/hooks/useGroups';
 import { useProfile } from '@/hooks/useProfile';
 import { GlassCard } from '@/components/GlassCard';
-import { colors, BOTTOM_TAB_PADDING } from '@/lib/theme';
+import { colors } from '@/lib/theme';
 
 type Member = {
   user_id: string;
@@ -25,7 +25,6 @@ type Member = {
 
 export default function MembersScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const goBack = useGoBack({ pathname: '/(app)/(groups)/[id]', params: { id } });
   const router = useRouter();
 
   const { data: profile } = useProfile();
@@ -95,28 +94,22 @@ export default function MembersScreen() {
 
   return (
     <View style={styles.root}>
-      <SafeAreaView style={styles.container} edges={['top']}>
-        <View style={styles.navBar}>
-          <TouchableOpacity onPress={() => goBack()} style={styles.backBtn}>
-            <Text style={styles.backText}>‹ Back</Text>
-          </TouchableOpacity>
-          <Text style={styles.title}>Members</Text>
-          <TouchableOpacity
-            onPress={() => router.push(`/invite/${id}` as never)}
-            style={styles.inviteBtn}
-            accessibilityRole="button"
-            accessibilityLabel="Invite members"
-          >
-            <Text style={styles.inviteBtnText}>Invite</Text>
-          </TouchableOpacity>
-        </View>
-
-        {isLoading ? (
-          <ActivityIndicator color={colors.accent} style={{ marginTop: 40 }} />
-        ) : isError && members.length === 0 ? (
-          <LoadError what="members" onRetry={refetch} />
+      <Stack.Screen
+        options={{
+          headerRight: () => (
+            <HeaderButton label="Invite" prominent onPress={() => router.push(`/invite/${id}` as never)} accessibilityLabel="Invite members" />
+          ),
+        }}
+      />
+        {isLoading || (isError && members.length === 0) ? (
+          <ScreenScroll>
+            {isLoading
+              ? <ActivityIndicator color={colors.accent} style={{ marginTop: 40 }} />
+              : <LoadError what="members" onRetry={refetch} />}
+          </ScreenScroll>
         ) : (
           <FlatList
+            contentInsetAdjustmentBehavior="automatic"
             data={typedMembers}
             keyExtractor={(m) => m.user_id}
             contentContainerStyle={styles.list}
@@ -179,7 +172,6 @@ export default function MembersScreen() {
             }}
           />
         )}
-      </SafeAreaView>
     </View>
   );
 }
@@ -208,7 +200,7 @@ const styles = StyleSheet.create({
   list: {
     paddingHorizontal: 16,
     paddingTop: 4,
-    paddingBottom: BOTTOM_TAB_PADDING,
+    paddingBottom: 24,
     gap: 8,
   },
   row: {

@@ -65,6 +65,10 @@ supabase/
   tests/        rls.sql (pgTAP)
 ```
 
+## Design
+
+Follow `docs/DESIGN.md` (Apple Liquid Glass rules, native tabs and headers, `ScreenScroll`, `HeaderButton`) for any UI work.
+
 ## Code conventions
 
 - **TypeScript strict mode** — `strict: true` in tsconfig; no `any`, no non-null assertions without a comment explaining why

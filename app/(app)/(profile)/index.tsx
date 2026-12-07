@@ -13,7 +13,6 @@ import {
 import { LoadError } from '@/components/LoadError';
 import { showAlert, confirmAction } from '@/lib/alert';
 import { useRouter } from 'expo-router';
-import { SafeAreaView } from 'react-native-safe-area-context';
 import { BlurView } from 'expo-blur';
 import { supabase } from '@/lib/supabase';
 import { useProfile, useUpdateProfile, useSavedPlaces } from '@/hooks/useProfile';
@@ -21,7 +20,7 @@ import { useGroups, useJoinGroup } from '@/hooks/useGroups';
 import { deregisterPushToken } from '@/hooks/usePushToken';
 import { GlassCard } from '@/components/GlassCard';
 import { GlassButton } from '@/components/GlassButton';
-import { colors, radii, BOTTOM_TAB_PADDING } from '@/lib/theme';
+import { colors, radii } from '@/lib/theme';
 import type { Group } from '@/schemas';
 
 export default function ProfileScreen() {
@@ -87,7 +86,7 @@ export default function ProfileScreen() {
       const group = await joinGroup(code);
       setShowJoinModal(false);
       setInviteCode('');
-      router.push(`/(app)/(groups)/${group.id}` as never);
+      router.push(`/(app)/(profile)/group/${group.id}` as never);
     } catch (err) {
       showAlert('Error', err instanceof Error ? err.message : 'Invalid invite code.');
     }
@@ -95,137 +94,135 @@ export default function ProfileScreen() {
 
   return (
     <View style={styles.root}>
-      <SafeAreaView style={styles.container} edges={['top']}>
-        <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
-          {/* ── Profile header ── */}
-          <GlassCard style={styles.profileCard}>
-            <View style={styles.avatarRow}>
-              {profile?.avatar_url ? (
-                <Image source={{ uri: profile.avatar_url }} style={styles.avatar} />
-              ) : (
-                <View style={styles.avatarPlaceholder}>
-                  <Text style={styles.avatarInitials}>{initials}</Text>
-                </View>
-              )}
-              <View style={styles.nameBlock}>
-                {profileLoading ? (
-                  <ActivityIndicator color={colors.accent} />
-                ) : editingName ? (
-                  <TextInput
-                    style={styles.nameInput}
-                    value={nameInput}
-                    onChangeText={setNameInput}
-                    onBlur={submitName}
-                    onSubmitEditing={submitName}
-                    autoFocus
-                    maxLength={60}
-                    returnKeyType="done"
-                    accessibilityLabel="Display name"
-                  />
-                ) : (
-                  <TouchableOpacity
-                    onPress={startEditName}
-                    accessibilityRole="button"
-                    accessibilityLabel="Edit display name"
-                  >
-                    <Text style={styles.displayName}>{profile?.display_name ?? '—'}</Text>
-                    <Text style={styles.editHint}>
-                      {isSavingName ? 'Saving…' : 'Tap to edit'}
-                    </Text>
-                  </TouchableOpacity>
-                )}
+      <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
+        {/* ── Profile header ── */}
+        <GlassCard style={styles.profileCard}>
+          <View style={styles.avatarRow}>
+            {profile?.avatar_url ? (
+              <Image source={{ uri: profile.avatar_url }} style={styles.avatar} />
+            ) : (
+              <View style={styles.avatarPlaceholder}>
+                <Text style={styles.avatarInitials}>{initials}</Text>
               </View>
+            )}
+            <View style={styles.nameBlock}>
+              {profileLoading ? (
+                <ActivityIndicator color={colors.accent} />
+              ) : editingName ? (
+                <TextInput
+                  style={styles.nameInput}
+                  value={nameInput}
+                  onChangeText={setNameInput}
+                  onBlur={submitName}
+                  onSubmitEditing={submitName}
+                  autoFocus
+                  maxLength={60}
+                  returnKeyType="done"
+                  accessibilityLabel="Display name"
+                />
+              ) : (
+                <TouchableOpacity
+                  onPress={startEditName}
+                  accessibilityRole="button"
+                  accessibilityLabel="Edit display name"
+                >
+                  <Text style={styles.displayName}>{profile?.display_name ?? '—'}</Text>
+                  <Text style={styles.editHint}>
+                    {isSavingName ? 'Saving…' : 'Tap to edit'}
+                  </Text>
+                </TouchableOpacity>
+              )}
             </View>
+          </View>
+        </GlassCard>
+
+        {/* ── Groups section ── */}
+        <View style={styles.sectionHeader}>
+          <Text style={styles.sectionTitle}>Groups</Text>
+          <View style={styles.sectionActions}>
+            <TouchableOpacity
+              onPress={() => setShowJoinModal(true)}
+              style={styles.sectionBtn}
+              accessibilityRole="button"
+              accessibilityLabel="Join a group"
+            >
+              <Text style={styles.sectionBtnText}>Join</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              onPress={() => router.push('/create-group')}
+              style={[styles.sectionBtn, styles.sectionBtnPrimary]}
+              accessibilityRole="button"
+              accessibilityLabel="Create a group"
+            >
+              <Text style={[styles.sectionBtnText, styles.sectionBtnTextPrimary]}>+ New</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+
+        {groupsLoading ? (
+          <ActivityIndicator color={colors.accent} style={{ marginTop: 16 }} />
+        ) : groupsError && groups.length === 0 ? (
+          <LoadError what="your groups" onRetry={refetchGroups} />
+        ) : groups.length === 0 ? (
+          <GlassCard style={styles.emptyCard}>
+            <Text style={styles.emptyText}>No groups yet</Text>
+            <Text style={styles.emptyHint}>
+              Create one or ask a friend for an invite link.
+            </Text>
           </GlassCard>
-
-          {/* ── Groups section ── */}
-          <View style={styles.sectionHeader}>
-            <Text style={styles.sectionTitle}>Groups</Text>
-            <View style={styles.sectionActions}>
-              <TouchableOpacity
-                onPress={() => setShowJoinModal(true)}
-                style={styles.sectionBtn}
-                accessibilityRole="button"
-                accessibilityLabel="Join a group"
-              >
-                <Text style={styles.sectionBtnText}>Join</Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                onPress={() => router.push('/create-group')}
-                style={[styles.sectionBtn, styles.sectionBtnPrimary]}
-                accessibilityRole="button"
-                accessibilityLabel="Create a group"
-              >
-                <Text style={[styles.sectionBtnText, styles.sectionBtnTextPrimary]}>+ New</Text>
-              </TouchableOpacity>
-            </View>
+        ) : (
+          <View style={styles.groupsList}>
+            {groups.map((group) => (
+              <GroupRow key={group.id} group={group} />
+            ))}
           </View>
+        )}
 
-          {groupsLoading ? (
-            <ActivityIndicator color={colors.accent} style={{ marginTop: 16 }} />
-          ) : groupsError && groups.length === 0 ? (
-            <LoadError what="your groups" onRetry={refetchGroups} />
-          ) : groups.length === 0 ? (
-            <GlassCard style={styles.emptyCard}>
-              <Text style={styles.emptyText}>No groups yet</Text>
-              <Text style={styles.emptyHint}>
-                Create one or ask a friend for an invite link.
+        {/* ── Saved Places section ── */}
+        <View style={[styles.sectionHeader, { marginTop: 8 }]}>
+          <Text style={styles.sectionTitle}>Saved Places</Text>
+        </View>
+
+        {placesLoading ? (
+          <ActivityIndicator color={colors.accent} style={{ marginTop: 16 }} />
+        ) : (
+          <TouchableOpacity
+            onPress={() => router.push('/(app)/(places)' as never)}
+            accessibilityRole="button"
+            accessibilityLabel="See all places"
+            activeOpacity={0.75}
+          >
+            <GlassCard style={styles.placesSummaryCard}>
+              <Text style={styles.placesSummaryText}>
+                {savedPlaces.length === 0
+                  ? 'No places saved yet'
+                  : `You have saved ${savedPlaces.length} place${savedPlaces.length === 1 ? '' : 's'}`}
               </Text>
-            </GlassCard>
-          ) : (
-            <View style={styles.groupsList}>
-              {groups.map((group) => (
-                <GroupRow key={group.id} group={group} />
-              ))}
-            </View>
-          )}
-
-          {/* ── Saved Places section ── */}
-          <View style={[styles.sectionHeader, { marginTop: 8 }]}>
-            <Text style={styles.sectionTitle}>Saved Places</Text>
-          </View>
-
-          {placesLoading ? (
-            <ActivityIndicator color={colors.accent} style={{ marginTop: 16 }} />
-          ) : (
-            <TouchableOpacity
-              onPress={() => router.push('/(app)/(places)' as never)}
-              accessibilityRole="button"
-              accessibilityLabel="See all places"
-              activeOpacity={0.75}
-            >
-              <GlassCard style={styles.placesSummaryCard}>
-                <Text style={styles.placesSummaryText}>
-                  {savedPlaces.length === 0
-                    ? 'No places saved yet'
-                    : `You have saved ${savedPlaces.length} place${savedPlaces.length === 1 ? '' : 's'}`}
-                </Text>
-                <Text style={styles.chevron}>›</Text>
-              </GlassCard>
-            </TouchableOpacity>
-          )}
-
-          {/* ── Settings / Sign out ── */}
-          <View style={styles.footer}>
-            <TouchableOpacity
-              style={styles.menuRow}
-              onPress={() => router.push('/(app)/(profile)/settings')}
-              accessibilityRole="button"
-              accessibilityLabel="Settings"
-            >
-              <Text style={styles.menuRowText}>Settings</Text>
               <Text style={styles.chevron}>›</Text>
-            </TouchableOpacity>
+            </GlassCard>
+          </TouchableOpacity>
+        )}
 
-            <GlassButton
-              label="Sign out"
-              variant="danger"
-              onPress={signOut}
-              style={styles.signOutBtn}
-            />
-          </View>
-        </ScrollView>
-      </SafeAreaView>
+        {/* ── Settings / Sign out ── */}
+        <View style={styles.footer}>
+          <TouchableOpacity
+            style={styles.menuRow}
+            onPress={() => router.push('/(app)/(profile)/settings')}
+            accessibilityRole="button"
+            accessibilityLabel="Settings"
+          >
+            <Text style={styles.menuRowText}>Settings</Text>
+            <Text style={styles.chevron}>›</Text>
+          </TouchableOpacity>
+
+          <GlassButton
+            label="Sign out"
+            variant="danger"
+            onPress={signOut}
+            style={styles.signOutBtn}
+          />
+        </View>
+      </ScrollView>
 
       {/* Join with code modal */}
       <Modal
@@ -276,7 +273,7 @@ function GroupRow({ group }: { group: Group }) {
   const initial = group.name[0]?.toUpperCase() ?? '?';
   return (
     <TouchableOpacity
-      onPress={() => router.push(`/(app)/(groups)/${group.id}` as never)}
+      onPress={() => router.push(`/(app)/(profile)/group/${group.id}` as never)}
       accessibilityRole="button"
       accessibilityLabel={`Open group: ${group.name}`}
       activeOpacity={0.75}
@@ -303,7 +300,7 @@ const styles = StyleSheet.create({
   scroll: {
     paddingHorizontal: 16,
     paddingTop: 16,
-    paddingBottom: BOTTOM_TAB_PADDING,
+    paddingBottom: 24,
     gap: 12,
   },
 

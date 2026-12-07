@@ -3,14 +3,14 @@ import {
   View, Text, StyleSheet, TouchableOpacity, ActivityIndicator, ScrollView, RefreshControl,
 } from 'react-native';
 import { LoadError } from '@/components/LoadError';
-import { useRouter } from 'expo-router';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { Stack, useRouter } from 'expo-router';
+import { HeaderButton } from '@/components/HeaderButton';
 import { useFavoritePlaces, useRatePlace, type FavoritePlace } from '@/hooks/useFavoritePlaces';
 import { useProfile } from '@/hooks/useProfile';
 import { GlassCard } from '@/components/GlassCard';
 import { RatingPill } from '@/components/RatingPill';
 import { openDirections } from '@/utils/openDirections';
-import { colors, radii, BOTTOM_TAB_PADDING } from '@/lib/theme';
+import { colors, radii } from '@/lib/theme';
 import type { PlaceRatingValue } from '@/schemas';
 
 const RATING_VALUES: PlaceRatingValue[] = ['loved_it', 'it_was_fine', 'not_for_me', 'want_to_try'];
@@ -34,19 +34,25 @@ export default function PlacesScreen() {
 
   return (
     <View style={styles.root}>
-      <SafeAreaView style={styles.container} edges={['top']}>
-        <View style={styles.header}>
-          <Text style={styles.title}>Places</Text>
-          <TouchableOpacity
-            onPress={() => router.push('/add-saved-place')}
-            style={styles.addBtn}
-            accessibilityRole="button"
-            accessibilityLabel="Add a place"
-          >
-            <Text style={styles.addBtnText}>+ Add</Text>
-          </TouchableOpacity>
-        </View>
-
+      <Stack.Screen
+        options={{
+          headerRight: () => (
+            <HeaderButton label="Add" prominent onPress={() => router.push('/add-saved-place')} accessibilityLabel="Add a place" />
+          ),
+        }}
+      />
+      <ScrollView
+        contentInsetAdjustmentBehavior="automatic"
+        contentContainerStyle={styles.scroll}
+        refreshControl={
+          <RefreshControl
+            refreshing={isRefetching}
+            onRefresh={refetch}
+            tintColor={colors.accent}
+            colors={[colors.accent]}
+          />
+        }
+      >
         <View style={styles.modeRow}>
           <TouchableOpacity
             style={[styles.modeChip, tab === 'want_to_try' && styles.modeChipActive]}
@@ -70,17 +76,6 @@ export default function PlacesScreen() {
           </TouchableOpacity>
         </View>
 
-        <ScrollView
-          contentContainerStyle={styles.scroll}
-          refreshControl={
-            <RefreshControl
-              refreshing={isRefetching}
-              onRefresh={refetch}
-              tintColor={colors.accent}
-              colors={[colors.accent]}
-            />
-          }
-        >
           {isLoading ? (
             <ActivityIndicator color={colors.accent} style={{ marginTop: 24 }} />
           ) : isError && places.length === 0 ? (
@@ -107,8 +102,7 @@ export default function PlacesScreen() {
               />
             ))
           )}
-        </ScrollView>
-      </SafeAreaView>
+      </ScrollView>
     </View>
   );
 }
@@ -208,7 +202,7 @@ const styles = StyleSheet.create({
   modeChipText: { fontSize: 14, fontWeight: '600', color: colors.textSecondary },
   modeChipTextActive: { color: colors.accent },
 
-  scroll: { paddingHorizontal: 16, paddingBottom: BOTTOM_TAB_PADDING + 16, gap: 10 },
+  scroll: { paddingHorizontal: 16, paddingBottom: 24, gap: 10 },
 
   card: { padding: 14, gap: 6 },
   cardTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },

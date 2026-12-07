@@ -2,9 +2,8 @@ import { useState, useEffect } from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator } from 'react-native';
 import { LoadError } from '@/components/LoadError';
 import { confirmAction, showAlert } from '@/lib/alert';
-import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useGoBack } from '@/lib/navigation';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
+import { ScreenScroll } from '@/components/ScreenScroll';
 import { usePing, usePingRealtime, useStartVoting, useCancelPing, useRequestMorePlaces } from '@/hooks/usePings';
 import { useRsvps, useRsvpsRealtime, useMyRsvp, useUpsertRsvp } from '@/hooks/useRsvps';
 import { usePlaces, usePlacesRealtime } from '@/hooks/usePlaces';
@@ -18,7 +17,7 @@ import { openDirections } from '@/utils/openDirections';
 import { GlassCard } from '@/components/GlassCard';
 import { GlassButton } from '@/components/GlassButton';
 import { Badge } from '@/components/Badge';
-import { colors, BOTTOM_TAB_PADDING } from '@/lib/theme';
+import { colors } from '@/lib/theme';
 import PingMap from '@/components/PingMap';
 import { MapErrorBoundary } from '@/components/MapErrorBoundary';
 import type { Place } from '@/schemas';
@@ -34,7 +33,6 @@ function formatCountdown(deadline: string): string {
 export default function PingDetailScreen() {
   const { id: pingId } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
-  const goBack = useGoBack('/(app)/(feed)');
 
   const { data: ping, isLoading, isError, refetch } = usePing(pingId);
   const { data: rsvps = [] } = useRsvps(pingId);
@@ -96,12 +94,7 @@ export default function PingDetailScreen() {
   if (!ping) {
     return (
       <View style={styles.root}>
-        <SafeAreaView style={{ flex: 1 }} edges={['top']}>
-          <View style={styles.navBar}>
-            <TouchableOpacity onPress={() => goBack()} style={styles.backBtn} accessibilityRole="button">
-              <Text style={styles.backText}>‹ Back</Text>
-            </TouchableOpacity>
-          </View>
+        <ScreenScroll>
           {isError ? (
             <LoadError what="this ping" onRetry={refetch} />
           ) : (
@@ -109,7 +102,7 @@ export default function PingDetailScreen() {
               This ping no longer exists.
             </Text>
           )}
-        </SafeAreaView>
+        </ScreenScroll>
       </View>
     );
   }
@@ -151,152 +144,207 @@ export default function PingDetailScreen() {
 
   return (
     <View style={styles.root}>
-      <SafeAreaView style={styles.safeArea} edges={['top']}>
-        {/* Back header */}
-        <View style={styles.navBar}>
-          <TouchableOpacity
-            onPress={() => goBack()}
-            style={styles.backBtn}
-            accessibilityRole="button"
-            accessibilityLabel="Go back"
-          >
-            <Text style={styles.backText}>‹ Back</Text>
-          </TouchableOpacity>
-        </View>
+      <Stack.Screen options={{ title: ping.groups?.name ?? 'Ping' }} />
+      <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={styles.scroll}>
+        {/* Header card */}
+        <GlassCard style={styles.section}>
+          <Text style={styles.message}>{ping.message}</Text>
+          <View style={styles.meta}>
+            <Badge status={ping.status} />
+            <Text style={styles.rsvpCount}>{inCount}/{totalCount} in</Text>
+          </View>
+        </GlassCard>
 
-        <ScrollView contentContainerStyle={styles.scroll}>
-          {/* Header card */}
-          <GlassCard style={styles.section}>
-            <Text style={styles.message}>{ping.message}</Text>
-            <View style={styles.meta}>
-              <Badge status={ping.status} />
-              <Text style={styles.rsvpCount}>{inCount}/{totalCount} in</Text>
-            </View>
-          </GlassCard>
+        <WhoIsComing answers={memberAnswers(groupMembers, rsvps, ping.created_by)} />
 
-          <WhoIsComing answers={memberAnswers(groupMembers, rsvps, ping.created_by)} />
+        {/* RSVP button */}
+        {!myRsvp && ping.status === 'open' && (
+          <GlassButton
+            label="Are you in? →"
+            onPress={() => router.push(`/rsvp/${pingId}`)}
+            accessibilityLabel="Respond to this ping"
+          />
+        )}
 
-          {/* RSVP button */}
-          {!myRsvp && ping.status === 'open' && (
+        {/* My RSVP status */}
+        {myRsvp && (
+          <View style={styles.myRsvpRow}>
+            <Text style={styles.myRsvpLabel}>
+              Your answer:{' '}
+              <Text style={styles.myRsvpValue}>{myRsvp.status}</Text>
+            </Text>
+            {/* Also during voting; "out" gets the rejoin banner below instead. */}
+            {isActive && myRsvp.status !== 'out' && (
+              <TouchableOpacity onPress={() => router.push(`/rsvp/${pingId}`)}>
+                <Text style={styles.changeLink}>Change</Text>
+              </TouchableOpacity>
+            )}
+          </View>
+        )}
+
+        {myRsvp?.status === 'out' && isActive && (
+          <View style={styles.outBanner}>
+            <Text style={styles.outTitle}>You're out of this ping</Text>
+            <Text style={styles.outHint}>
+              {ping.status === 'voting' ? 'Rejoin to vote on a place.' : 'Changed your mind? You can still join.'}
+            </Text>
             <GlassButton
-              label="Are you in? →"
+              label="I'm in after all →"
               onPress={() => router.push(`/rsvp/${pingId}`)}
-              accessibilityLabel="Respond to this ping"
+              accessibilityLabel="Rejoin this ping"
             />
-          )}
+          </View>
+        )}
 
-          {/* My RSVP status */}
-          {myRsvp && (
-            <View style={styles.myRsvpRow}>
-              <Text style={styles.myRsvpLabel}>
-                Your answer:{' '}
-                <Text style={styles.myRsvpValue}>{myRsvp.status}</Text>
+        {/* Location nudge — shown when user is 'in' but hasn't shared location yet */}
+        {myRsvp?.status === 'in' && !myRsvp.latitude && ping.status === 'open' && (
+          <GlassButton
+            label="Share your location →"
+            onPress={() => router.push(`/rsvp/${pingId}`)}
+            accessibilityLabel="Share your location to help compute the meeting point"
+          />
+        )}
+
+        {/* Map (native only via platform-specific file) */}
+        {barycenter && (
+          <MapErrorBoundary>
+            <PingMap
+              barycenter={barycenter}
+              memberLocations={inRsvpsWithLocation.map((r) => ({
+                id: r.id,
+                latitude: r.latitude!,
+                longitude: r.longitude!,
+              }))}
+              places={places.map((p) => ({
+                id: p.id,
+                latitude: p.latitude,
+                longitude: p.longitude,
+                name: p.name,
+              }))}
+            />
+          </MapErrorBoundary>
+        )}
+
+        {/* Start voting */}
+        {isCreator && canStartVoting && (
+          <GlassButton
+            label={isStartingVoting ? '' : 'Find places & vote →'}
+            loading={isStartingVoting}
+            onPress={() => startVoting(pingId)}
+            accessibilityLabel="Find places and start voting"
+          />
+        )}
+
+        {/* Places + voting */}
+        {(ping.status === 'voting' || isConfirmed) && places.length > 0 && (
+          <View style={styles.section}>
+            <View style={styles.sectionTitleRow}>
+              <Text style={styles.sectionTitle}>
+                {isConfirmed ? 'Confirmed venue' : 'Vote for a place'}
               </Text>
-              {/* Also during voting; "out" gets the rejoin banner below instead. */}
-              {isActive && myRsvp.status !== 'out' && (
-                <TouchableOpacity onPress={() => router.push(`/rsvp/${pingId}`)}>
-                  <Text style={styles.changeLink}>Change</Text>
-                </TouchableOpacity>
+              {!isConfirmed && ping.voting_deadline && (
+                <Text style={styles.countdown}>{formatCountdown(ping.voting_deadline)}</Text>
               )}
             </View>
-          )}
-
-          {myRsvp?.status === 'out' && isActive && (
-            <View style={styles.outBanner}>
-              <Text style={styles.outTitle}>You're out of this ping</Text>
-              <Text style={styles.outHint}>
-                {ping.status === 'voting' ? 'Rejoin to vote on a place.' : 'Changed your mind? You can still join.'}
-              </Text>
-              <GlassButton
-                label="I'm in after all →"
-                onPress={() => router.push(`/rsvp/${pingId}`)}
-                accessibilityLabel="Rejoin this ping"
-              />
-            </View>
-          )}
-
-          {/* Location nudge — shown when user is 'in' but hasn't shared location yet */}
-          {myRsvp?.status === 'in' && !myRsvp.latitude && ping.status === 'open' && (
-            <GlassButton
-              label="Share your location →"
-              onPress={() => router.push(`/rsvp/${pingId}`)}
-              accessibilityLabel="Share your location to help compute the meeting point"
-            />
-          )}
-
-          {/* Map (native only via platform-specific file) */}
-          {barycenter && (
-            <MapErrorBoundary>
-              <PingMap
+            {places.map((place) => (
+              <PlaceCard
+                key={place.id}
+                place={place}
+                votes={voteCounts[place.id] ?? 0}
+                totalIn={inCount}
+                myVotePlaceId={myVote}
                 barycenter={barycenter}
-                memberLocations={inRsvpsWithLocation.map((r) => ({
-                  id: r.id,
-                  latitude: r.latitude!,
-                  longitude: r.longitude!,
-                }))}
-                places={places.map((p) => ({
-                  id: p.id,
-                  latitude: p.latitude,
-                  longitude: p.longitude,
-                  name: p.name,
-                }))}
+                isConfirmed={isConfirmed && ping.confirmed_place_id === place.id}
+                // Votes are for people who are coming (RLS enforces it too).
+                canVote={myRsvp?.status === 'in'}
+                onVote={async () => {
+                  if (ping.status !== 'voting') return;
+                  await castVote({ ping_id: pingId, place_id: place.id });
+                }}
+                isCasting={isCasting}
+                onSave={async () => {
+                  await savePlace({
+                    name: place.name,
+                    address: place.address,
+                    latitude: place.latitude,
+                    longitude: place.longitude,
+                    category: place.category,
+                    osm_id: place.external_id,
+                  });
+                }}
               />
-            </MapErrorBoundary>
-          )}
+            ))}
 
-          {/* Start voting */}
-          {isCreator && canStartVoting && (
-            <GlassButton
-              label={isStartingVoting ? '' : 'Find places & vote →'}
-              loading={isStartingVoting}
-              onPress={() => startVoting(pingId)}
-              accessibilityLabel="Find places and start voting"
-            />
-          )}
+            {ping.status === 'voting' && isCreator && (
+              <TouchableOpacity
+                style={styles.suggestBtn}
+                onPress={() => router.push(`/suggest-place/${pingId}`)}
+                accessibilityRole="button"
+                accessibilityLabel="Suggest a place"
+              >
+                <Text style={styles.suggestBtnText}>+ Suggest a place</Text>
+              </TouchableOpacity>
+            )}
 
-          {/* Places + voting */}
-          {(ping.status === 'voting' || isConfirmed) && places.length > 0 && (
-            <View style={styles.section}>
-              <View style={styles.sectionTitleRow}>
-                <Text style={styles.sectionTitle}>
-                  {isConfirmed ? 'Confirmed venue' : 'Vote for a place'}
-                </Text>
-                {!isConfirmed && ping.voting_deadline && (
-                  <Text style={styles.countdown}>{formatCountdown(ping.voting_deadline)}</Text>
+            {ping.status === 'voting' && myRsvp?.status === 'in' && ping.places_batch < 3 && (
+              <TouchableOpacity
+                style={[styles.suggestBtn, isRequestingMorePlaces && { opacity: 0.5 }]}
+                onPress={() => requestMorePlaces(pingId)}
+                disabled={isRequestingMorePlaces}
+                accessibilityRole="button"
+                accessibilityLabel="Find more places"
+              >
+                {isRequestingMorePlaces ? (
+                  <ActivityIndicator color={colors.textSecondary} />
+                ) : (
+                  <Text style={styles.suggestBtnText}>Find more places →</Text>
                 )}
-              </View>
-              {places.map((place) => (
-                <PlaceCard
-                  key={place.id}
-                  place={place}
-                  votes={voteCounts[place.id] ?? 0}
-                  totalIn={inCount}
-                  myVotePlaceId={myVote}
-                  barycenter={barycenter}
-                  isConfirmed={isConfirmed && ping.confirmed_place_id === place.id}
-                  // Votes are for people who are coming (RLS enforces it too).
-                  canVote={myRsvp?.status === 'in'}
-                  onVote={async () => {
-                    if (ping.status !== 'voting') return;
-                    await castVote({ ping_id: pingId, place_id: place.id });
-                  }}
-                  isCasting={isCasting}
-                  onSave={async () => {
-                    await savePlace({
-                      name: place.name,
-                      address: place.address,
-                      latitude: place.latitude,
-                      longitude: place.longitude,
-                      category: place.category,
-                      osm_id: place.external_id,
-                    });
-                  }}
-                />
-              ))}
+              </TouchableOpacity>
+            )}
 
-              {ping.status === 'voting' && isCreator && (
+            {isConfirmed && myRsvp?.status === 'in' && !outcomeLoading && (
+              myOutcome ? (
+                <Text style={styles.outcomeThanks}>Thanks for rating this meetup {myOutcome === 'up' ? '👍' : '👎'}</Text>
+              ) : (
+                <View style={styles.outcomeCard}>
+                  <Text style={styles.outcomeTitle}>How did choosing the place go?</Text>
+                  <View style={styles.outcomeRow}>
+                    {(['up', 'down'] as const).map((value) => (
+                      <TouchableOpacity
+                        key={value}
+                        style={styles.outcomeBtn}
+                        onPress={() => router.push(`/feedback?pingId=${pingId}&rating=${value}`)}
+                        accessibilityRole="button"
+                        accessibilityLabel={value === 'up' ? 'It went well' : 'It went badly'}
+                      >
+                        <Text style={styles.outcomeEmoji}>{value === 'up' ? '👍' : '👎'}</Text>
+                      </TouchableOpacity>
+                    ))}
+                  </View>
+                </View>
+              )
+            )}
+
+            {isConfirmed && (
+              <GlassButton
+                label="Done — back to home"
+                onPress={() => router.replace('/(app)/(feed)')}
+                accessibilityLabel="Done, back to home"
+              />
+            )}
+          </View>
+        )}
+
+        {ping.status === 'voting' && places.length === 0 && (
+          !hasLocationData ? (
+            // Nobody shared a location — edge function will skip, no point waiting
+            <View style={styles.loadingPlaces}>
+              <Text style={styles.loadingPlacesText}>
+                No one has shared their location yet, so we can't suggest nearby places automatically.
+              </Text>
+              {isCreator && (
                 <TouchableOpacity
-                  style={styles.suggestBtn}
+                  style={[styles.suggestBtn, { marginTop: 8 }]}
                   onPress={() => router.push(`/suggest-place/${pingId}`)}
                   accessibilityRole="button"
                   accessibilityLabel="Suggest a place"
@@ -304,127 +352,59 @@ export default function PingDetailScreen() {
                   <Text style={styles.suggestBtnText}>+ Suggest a place</Text>
                 </TouchableOpacity>
               )}
-
-              {ping.status === 'voting' && myRsvp?.status === 'in' && ping.places_batch < 3 && (
+            </View>
+          ) : placesTimedOut ? (
+            // Edge function ran but found nothing
+            <View style={styles.loadingPlaces}>
+              <Text style={styles.loadingPlacesText}>
+                No venues found nearby. Try suggesting one manually.
+              </Text>
+              {isCreator && (
                 <TouchableOpacity
-                  style={[styles.suggestBtn, isRequestingMorePlaces && { opacity: 0.5 }]}
-                  onPress={() => requestMorePlaces(pingId)}
-                  disabled={isRequestingMorePlaces}
+                  style={[styles.suggestBtn, { marginTop: 8 }]}
+                  onPress={() => router.push(`/suggest-place/${pingId}`)}
                   accessibilityRole="button"
-                  accessibilityLabel="Find more places"
+                  accessibilityLabel="Suggest a place"
                 >
-                  {isRequestingMorePlaces ? (
-                    <ActivityIndicator color={colors.textSecondary} />
-                  ) : (
-                    <Text style={styles.suggestBtnText}>Find more places →</Text>
-                  )}
+                  <Text style={styles.suggestBtnText}>+ Suggest a place</Text>
                 </TouchableOpacity>
               )}
-
-              {isConfirmed && myRsvp?.status === 'in' && !outcomeLoading && (
-                myOutcome ? (
-                  <Text style={styles.outcomeThanks}>Thanks for rating this meetup {myOutcome === 'up' ? '👍' : '👎'}</Text>
-                ) : (
-                  <View style={styles.outcomeCard}>
-                    <Text style={styles.outcomeTitle}>How did choosing the place go?</Text>
-                    <View style={styles.outcomeRow}>
-                      {(['up', 'down'] as const).map((value) => (
-                        <TouchableOpacity
-                          key={value}
-                          style={styles.outcomeBtn}
-                          onPress={() => router.push(`/feedback?pingId=${pingId}&rating=${value}`)}
-                          accessibilityRole="button"
-                          accessibilityLabel={value === 'up' ? 'It went well' : 'It went badly'}
-                        >
-                          <Text style={styles.outcomeEmoji}>{value === 'up' ? '👍' : '👎'}</Text>
-                        </TouchableOpacity>
-                      ))}
-                    </View>
-                  </View>
-                )
-              )}
-
-              {isConfirmed && (
-                <GlassButton
-                  label="Done — back to home"
-                  onPress={() => router.replace('/(app)/(feed)')}
-                  accessibilityLabel="Done, back to home"
-                />
-              )}
             </View>
-          )}
+          ) : (
+            <View style={styles.loadingPlaces}>
+              <ActivityIndicator color={colors.accent} />
+              <Text style={styles.loadingPlacesText}>Finding places near your meeting point…</Text>
+            </View>
+          )
+        )}
 
-          {ping.status === 'voting' && places.length === 0 && (
-            !hasLocationData ? (
-              // Nobody shared a location — edge function will skip, no point waiting
-              <View style={styles.loadingPlaces}>
-                <Text style={styles.loadingPlacesText}>
-                  No one has shared their location yet, so we can't suggest nearby places automatically.
-                </Text>
-                {isCreator && (
-                  <TouchableOpacity
-                    style={[styles.suggestBtn, { marginTop: 8 }]}
-                    onPress={() => router.push(`/suggest-place/${pingId}`)}
-                    accessibilityRole="button"
-                    accessibilityLabel="Suggest a place"
-                  >
-                    <Text style={styles.suggestBtnText}>+ Suggest a place</Text>
-                  </TouchableOpacity>
-                )}
-              </View>
-            ) : placesTimedOut ? (
-              // Edge function ran but found nothing
-              <View style={styles.loadingPlaces}>
-                <Text style={styles.loadingPlacesText}>
-                  No venues found nearby. Try suggesting one manually.
-                </Text>
-                {isCreator && (
-                  <TouchableOpacity
-                    style={[styles.suggestBtn, { marginTop: 8 }]}
-                    onPress={() => router.push(`/suggest-place/${pingId}`)}
-                    accessibilityRole="button"
-                    accessibilityLabel="Suggest a place"
-                  >
-                    <Text style={styles.suggestBtnText}>+ Suggest a place</Text>
-                  </TouchableOpacity>
-                )}
-              </View>
-            ) : (
-              <View style={styles.loadingPlaces}>
-                <ActivityIndicator color={colors.accent} />
-                <Text style={styles.loadingPlacesText}>Finding places near your meeting point…</Text>
-              </View>
-            )
-          )}
+        {/* Cancel ping — creator only, while still active */}
+        {isCreator && isActive && (
+          <TouchableOpacity
+            style={[styles.dangerBtn, isCancelling && { opacity: 0.5 }]}
+            onPress={handleCancelPing}
+            disabled={isCancelling}
+            accessibilityRole="button"
+            accessibilityLabel="Cancel this ping"
+          >
+            {isCancelling
+              ? <ActivityIndicator color={colors.error} />
+              : <Text style={styles.dangerBtnText}>Cancel ping</Text>}
+          </TouchableOpacity>
+        )}
 
-          {/* Cancel ping — creator only, while still active */}
-          {isCreator && isActive && (
-            <TouchableOpacity
-              style={[styles.dangerBtn, isCancelling && { opacity: 0.5 }]}
-              onPress={handleCancelPing}
-              disabled={isCancelling}
-              accessibilityRole="button"
-              accessibilityLabel="Cancel this ping"
-            >
-              {isCancelling
-                ? <ActivityIndicator color={colors.error} />
-                : <Text style={styles.dangerBtnText}>Cancel ping</Text>}
-            </TouchableOpacity>
-          )}
-
-          {/* Leave ping — non-creator 'in' members, while still active */}
-          {!isCreator && myRsvp?.status === 'in' && isActive && (
-            <TouchableOpacity
-              style={styles.dangerBtn}
-              onPress={handleLeavePing}
-              accessibilityRole="button"
-              accessibilityLabel="Leave this ping"
-            >
-              <Text style={styles.dangerBtnText}>Leave ping</Text>
-            </TouchableOpacity>
-          )}
-        </ScrollView>
-      </SafeAreaView>
+        {/* Leave ping — non-creator 'in' members, while still active */}
+        {!isCreator && myRsvp?.status === 'in' && isActive && (
+          <TouchableOpacity
+            style={styles.dangerBtn}
+            onPress={handleLeavePing}
+            accessibilityRole="button"
+            accessibilityLabel="Leave this ping"
+          >
+            <Text style={styles.dangerBtnText}>Leave ping</Text>
+          </TouchableOpacity>
+        )}
+      </ScrollView>
     </View>
   );
 }
@@ -582,7 +562,7 @@ const styles = StyleSheet.create({
   },
   backBtn: { paddingVertical: 4, alignSelf: 'flex-start' },
   backText: { fontSize: 17, color: colors.accent, fontWeight: '500' },
-  scroll: { padding: 16, gap: 12, paddingBottom: BOTTOM_TAB_PADDING },
+  scroll: { padding: 16, gap: 12, paddingBottom: 24 },
   section: { padding: 16, gap: 10 },
   sectionTitleRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   sectionTitle: { fontSize: 17, fontWeight: '700', color: colors.text },

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import { View, Text, StyleSheet, Platform, AppState } from 'react-native';
+import { Platform, AppState, Appearance } from 'react-native';
 import { Stack, useRouter, useSegments, type ErrorBoundaryProps } from 'expo-router';
-import { colors, BARRY_HEADER_HEIGHT } from '@/lib/theme';
+import { colors } from '@/lib/theme';
 import { focusManager, MutationCache, QueryCache, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { StatusBar } from 'expo-status-bar';
@@ -10,6 +10,7 @@ import { supabase } from '@/lib/supabase';
 import { usePushTokenRegistration } from '@/hooks/usePushToken';
 import type { Session } from '@supabase/supabase-js';
 import { reportError } from '@/lib/reportError';
+import { pushedScreen, sheetScreen } from '@/lib/headerOptions';
 import { ErrorScreen } from '@/components/ErrorScreen';
 
 // Show notifications as banners while the app is in the foreground
@@ -48,6 +49,10 @@ export function ErrorBoundary(props: ErrorBoundaryProps) {
 // iOS/Android. While Barry is in the background its realtime connection drops
 // and misses events (a vote, a confirmed place), so treat coming back to the
 // foreground as focus and refetch then.
+// Dark only until phase 3 brings light mode: native bars and sheets follow the
+// system appearance, and the screens' colours are still the dark palette.
+if (Platform.OS !== 'web') Appearance.setColorScheme('dark');
+
 function useRefetchOnForeground() {
   useEffect(() => {
     if (Platform.OS === 'web') return;
@@ -148,44 +153,18 @@ function AuthGate() {
   }, [router]);
 
   return (
-    <>
-      {!inAuthGroup && (
-        <View style={styles.barryHeader}>
-          <Text style={styles.barryText}>barry</Text>
-        </View>
-      )}
-    <Stack screenOptions={{ headerShown: false }}>
+    <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}>
       <Stack.Screen name="(auth)" />
       <Stack.Screen name="(app)" />
-      <Stack.Screen name="create-group" options={{ presentation: 'modal' }} />
-      <Stack.Screen name="create-ping" options={{ presentation: 'modal' }} />
-      <Stack.Screen name="rsvp/[pingId]" options={{ presentation: 'modal' }} />
-      <Stack.Screen name="suggest-place/[pingId]" options={{ presentation: 'modal' }} />
-      <Stack.Screen name="add-saved-place" options={{ presentation: 'modal' }} />
-      <Stack.Screen name="join/[code]" />
-      <Stack.Screen name="invite/[groupId]" options={{ presentation: 'modal' }} />
-      <Stack.Screen name="feedback" options={{ presentation: 'modal' }} />
-      <Stack.Screen name="change-password" options={{ presentation: 'modal' }} />
+      <Stack.Screen name="create-group" options={{ ...sheetScreen, title: 'New group' }} />
+      <Stack.Screen name="create-ping" options={{ ...sheetScreen, title: 'New ping' }} />
+      <Stack.Screen name="rsvp/[pingId]" options={{ ...sheetScreen, title: 'Your answer' }} />
+      <Stack.Screen name="suggest-place/[pingId]" options={{ ...sheetScreen, title: 'Suggest a place' }} />
+      <Stack.Screen name="add-saved-place" options={{ ...sheetScreen, title: 'Add place' }} />
+      <Stack.Screen name="join/[code]" options={{ ...pushedScreen, title: 'Join group' }} />
+      <Stack.Screen name="invite/[groupId]" options={{ ...sheetScreen, title: 'Invite friends' }} />
+      <Stack.Screen name="feedback" options={{ ...sheetScreen, title: 'Send feedback' }} />
+      <Stack.Screen name="change-password" options={{ ...sheetScreen, title: 'Change password' }} />
     </Stack>
-    </>
   );
 }
-
-const styles = StyleSheet.create({
-  barryHeader: {
-    height: BARRY_HEADER_HEIGHT,
-    paddingTop: Platform.select({ ios: 52, android: 28, default: 0 }),
-    backgroundColor: '#000',
-    borderBottomWidth: 1,
-    borderBottomColor: '#fff',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  barryText: {
-    fontFamily: Platform.OS === 'web' ? '"Comic Sans MS", cursive' : 'Comic Sans MS',
-    fontSize: 42,
-    fontWeight: 'bold',
-    color: colors.accent,
-    lineHeight: 46,
-  },
-});

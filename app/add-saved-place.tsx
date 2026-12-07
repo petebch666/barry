@@ -11,7 +11,8 @@ import {
   ScrollView,
 } from 'react-native';
 import { showAlert } from '@/lib/alert';
-import { useRouter, useLocalSearchParams } from 'expo-router';
+import { Stack, useLocalSearchParams } from 'expo-router';
+import { HeaderButton } from '@/components/HeaderButton';
 import { useGoBack } from '@/lib/navigation';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import * as Location from 'expo-location';
@@ -28,7 +29,6 @@ const PARIS = { latitude: 48.8566, longitude: 2.3522 };
 const CATEGORY_CHIPS = ['bar', 'restaurant', 'café', 'parc', 'autre'];
 
 export default function AddSavedPlaceScreen() {
-  const router = useRouter();
   const goBack = useGoBack('/(app)/(places)');
   const { placeId } = useLocalSearchParams<{ placeId?: string }>();
   const isEditing = !!placeId;
@@ -157,30 +157,14 @@ export default function AddSavedPlaceScreen() {
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       style={{ flex: 1 }}
     >
-      <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
-        <View style={styles.header}>
-          <TouchableOpacity
-            onPress={() => goBack()}
-            accessibilityRole="button"
-            accessibilityLabel="Cancel"
-          >
-            <Text style={styles.cancel}>Cancel</Text>
-          </TouchableOpacity>
-          <Text style={styles.title}>{isEditing ? 'Edit Place' : 'Add Place'}</Text>
-          <TouchableOpacity
-            onPress={submit}
-            disabled={isPending || !canSubmit}
-            accessibilityRole="button"
-            accessibilityLabel="Save place"
-          >
-            {isPending ? (
-              <ActivityIndicator color={colors.accent} />
-            ) : (
-              <Text style={[styles.save, !canSubmit && styles.saveDisabled]}>Save</Text>
-            )}
-          </TouchableOpacity>
-        </View>
-
+      <SafeAreaView style={styles.container} edges={['bottom']}>
+        <Stack.Screen
+          options={{
+            title: isEditing ? 'Edit place' : 'Add place',
+            headerLeft: () => <HeaderButton label="Cancel" onPress={goBack} />,
+            headerRight: () => <HeaderButton label="Save" prominent onPress={submit} disabled={!canSubmit} loading={isPending} accessibilityLabel="Save place" />,
+          }}
+        />
         <ScrollView
           contentContainerStyle={styles.form}
           keyboardShouldPersistTaps="handled"

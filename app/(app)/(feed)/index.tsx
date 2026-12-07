@@ -8,13 +8,12 @@ import {
 } from 'react-native';
 import { LoadError } from '@/components/LoadError';
 import { useRouter } from 'expo-router';
-import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFeedPings, useFeedPingsRealtime } from '@/hooks/usePings';
 import { useGroups } from '@/hooks/useGroups';
 import { useProfile } from '@/hooks/useProfile';
 import { GlassCard } from '@/components/GlassCard';
 import { Badge } from '@/components/Badge';
-import { colors, BOTTOM_TAB_PADDING } from '@/lib/theme';
+import { colors } from '@/lib/theme';
 import { openDirections } from '@/utils/openDirections';
 import type { Ping, Place } from '@/schemas';
 
@@ -38,64 +37,56 @@ export default function FeedScreen() {
 
   return (
     <View style={styles.root}>
-      <SafeAreaView style={styles.safeArea} edges={['top']}>
-
-        {/* ── Top half: ping orb ───────────────────────────────────── */}
-        <View style={styles.orbSection}>
-          <TouchableOpacity
-            style={[styles.orb, !hasGroups && initialized && styles.orbDim]}
-            onPress={hasGroups ? () => router.push('/create-ping') : () => router.push('/create-group')}
-            disabled={!initialized}
-            activeOpacity={0.75}
-            accessibilityRole="button"
-            accessibilityLabel={hasGroups ? 'Send a ping' : 'Create your first group'}
-          >
-            <Text style={styles.orbIcon}>◎</Text>
-            <Text style={styles.orbLabel}>{hasGroups ? 'Ping' : 'Create group'}</Text>
-          </TouchableOpacity>
-        </View>
-
-        {/* ── Bottom half: ping list ───────────────────────────────── */}
-        <View style={styles.listSection}>
-          <FlatList
-            data={pings ?? []}
-            keyExtractor={(item) => item.id}
-            contentContainerStyle={[
-              styles.listContent,
-              { paddingBottom: BOTTOM_TAB_PADDING + 16 },
-            ]}
-            refreshControl={
-              <RefreshControl
-                refreshing={isRefetching}
-                onRefresh={refetch}
-                tintColor={colors.accent}
-                colors={[colors.accent]}
-              />
-            }
-            renderItem={({ item }) => (
-              <PingCard
-                ping={item}
-                isOut={item.rsvps?.some((r) => r.user_id === profile?.id && r.status === 'out') ?? false}
-              />
-            )}
-            ListEmptyComponent={
-              loadFailed ? (
-                <LoadError what="your pings" onRetry={() => { refetch(); refetchGroups(); }} />
-              ) : initialized ? (
-                <View style={styles.empty}>
-                  <Text style={styles.emptyText}>No pings yet</Text>
-                  <Text style={styles.emptyHint}>
-                    {hasGroups
-                      ? 'Tap the button above to send the first ping.'
-                      : 'Create a group and send your first ping.'}
-                  </Text>
-                </View>
-              ) : null
-            }
+      <FlatList
+        // One scroll view first, so the large title and the glass header work.
+        contentInsetAdjustmentBehavior="automatic"
+        ListHeaderComponent={
+          <View style={styles.orbSection}>
+            <TouchableOpacity
+              style={[styles.orb, !hasGroups && initialized && styles.orbDim]}
+              onPress={hasGroups ? () => router.push('/create-ping') : () => router.push('/create-group')}
+              disabled={!initialized}
+              activeOpacity={0.75}
+              accessibilityRole="button"
+              accessibilityLabel={hasGroups ? 'Send a ping' : 'Create your first group'}
+            >
+              <Text style={styles.orbIcon}>◎</Text>
+              <Text style={styles.orbLabel}>{hasGroups ? 'Ping' : 'Create group'}</Text>
+            </TouchableOpacity>
+          </View>
+        }
+        data={pings ?? []}
+        keyExtractor={(item) => item.id}
+        contentContainerStyle={styles.listContent}
+        refreshControl={
+          <RefreshControl
+            refreshing={isRefetching}
+            onRefresh={refetch}
+            tintColor={colors.accent}
+            colors={[colors.accent]}
           />
-        </View>
-
-      </SafeAreaView>
+        }
+        renderItem={({ item }) => (
+          <PingCard
+            ping={item}
+            isOut={item.rsvps?.some((r) => r.user_id === profile?.id && r.status === 'out') ?? false}
+          />
+        )}
+        ListEmptyComponent={
+          loadFailed ? (
+            <LoadError what="your pings" onRetry={() => { refetch(); refetchGroups(); }} />
+          ) : initialized ? (
+            <View style={styles.empty}>
+              <Text style={styles.emptyText}>No pings yet</Text>
+              <Text style={styles.emptyHint}>
+                {hasGroups
+                  ? 'Tap the button above to send the first ping.'
+                  : 'Create a group and send your first ping.'}
+              </Text>
+            </View>
+          ) : null
+        }
+      />
     </View>
   );
 }
@@ -168,15 +159,11 @@ const ORB_SIZE = 96;
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.bg },
-  safeArea: { flex: 1 },
-
-  // ── Top half: orb ────────────────────────────────────────────────────────
+  // ── Ping button, at the top of the list ──────────────────────────────────
   orbSection: {
-    flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    borderBottomWidth: 1,
-    borderBottomColor: colors.border,
+    paddingVertical: 28,
   },
   orb: {
     width: ORB_SIZE,
@@ -204,7 +191,6 @@ const styles = StyleSheet.create({
   },
 
   // ── Bottom half: list ─────────────────────────────────────────────────────
-  listSection: { flex: 1 },
   listContent: { padding: 12, gap: 10, flexGrow: 1 },
 
   // ── Ping cards ────────────────────────────────────────────────────────────

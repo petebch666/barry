@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import {
   View, Text, StyleSheet, TextInput, TouchableOpacity,
-  ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView,
+  KeyboardAvoidingView, Platform, ScrollView,
 } from 'react-native';
 import { showAlert } from '@/lib/alert';
-import { useRouter } from 'expo-router';
+import { Stack, useRouter } from 'expo-router';
+import { HeaderButton } from '@/components/HeaderButton';
 import { useGoBack } from '@/lib/navigation';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useCreatePing } from '@/hooks/usePings';
@@ -61,26 +62,13 @@ export default function CreatePingModal() {
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       style={{ flex: 1 }}
     >
-      <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
-        <View style={styles.header}>
-          <TouchableOpacity onPress={() => goBack()} accessibilityRole="button" accessibilityLabel="Cancel">
-            <Text style={styles.cancel}>Cancel</Text>
-          </TouchableOpacity>
-          <Text style={styles.title}>Send a Ping</Text>
-          <TouchableOpacity
-            onPress={submit}
-            disabled={isPending || !canSend}
-            accessibilityRole="button"
-            accessibilityLabel="Send ping"
-          >
-            {isPending ? (
-              <ActivityIndicator color={colors.accent} />
-            ) : (
-              <Text style={[styles.send, !canSend && styles.sendDisabled]}>Send</Text>
-            )}
-          </TouchableOpacity>
-        </View>
-
+      <SafeAreaView style={styles.container} edges={['bottom']}>
+        <Stack.Screen
+          options={{
+            headerLeft: () => <HeaderButton label="Cancel" onPress={goBack} />,
+            headerRight: () => <HeaderButton label="Send" prominent onPress={submit} disabled={!canSend} loading={isPending} accessibilityLabel="Send ping" />,
+          }}
+        />
         <ScrollView contentContainerStyle={styles.form} keyboardShouldPersistTaps="handled">
           <Text style={styles.label}>Ping which group? *</Text>
           {!groupsLoading && (groups ?? []).length === 0 ? (

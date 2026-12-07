@@ -89,7 +89,7 @@ export function usePing(pingId: string) {
         .single();
 
       if (error) throw error;
-      return data as Ping;
+      return data as Ping & { groups: { id: string; name: string } | null };
     },
     enabled: !!pingId,
   });
