@@ -5,6 +5,7 @@ import {
 } from 'react-native';
 import { showAlert } from '@/lib/alert';
 import { useRouter } from 'expo-router';
+import { useGoBack } from '@/lib/navigation';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useCreatePing } from '@/hooks/usePings';
 import { useGroups } from '@/hooks/useGroups';
@@ -21,6 +22,7 @@ const VOTE_TIMER_OPTIONS: { label: string; value: number | null }[] = [
 
 export default function CreatePingModal() {
   const router = useRouter();
+  const goBack = useGoBack('/(app)/(feed)');
   const { data: groups, isLoading: groupsLoading } = useGroups();
   const [selectedGroupId, setSelectedGroupId] = useState<string | null>(null);
   const [message, setMessage] = useState('');
@@ -61,7 +63,7 @@ export default function CreatePingModal() {
     >
       <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
         <View style={styles.header}>
-          <TouchableOpacity onPress={() => router.back()} accessibilityRole="button" accessibilityLabel="Cancel">
+          <TouchableOpacity onPress={() => goBack()} accessibilityRole="button" accessibilityLabel="Cancel">
             <Text style={styles.cancel}>Cancel</Text>
           </TouchableOpacity>
           <Text style={styles.title}>Send a Ping</Text>

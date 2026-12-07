@@ -5,6 +5,7 @@ import {
 } from 'react-native';
 import { showAlert } from '@/lib/alert';
 import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useGoBack } from '@/lib/navigation';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useSuggestPlace } from '@/hooks/usePlaces';
 import { usePing } from '@/hooks/usePings';
@@ -17,6 +18,7 @@ type Mode = 'favorites' | 'manual';
 
 export default function SuggestPlaceModal() {
   const { pingId } = useLocalSearchParams<{ pingId: string }>();
+  const goBack = useGoBack({ pathname: '/(app)/(feed)/ping/[id]', params: { id: pingId } });
   const router = useRouter();
   const { mutateAsync: suggestPlace, isPending } = useSuggestPlace();
   const { data: ping } = usePing(pingId);
@@ -55,7 +57,7 @@ export default function SuggestPlaceModal() {
         longitude,
         category: category.trim() || undefined,
       });
-      router.back();
+      goBack();
     } catch (err) {
       showAlert('Error', err instanceof Error ? err.message : 'Could not add place.');
     }
@@ -71,7 +73,7 @@ export default function SuggestPlaceModal() {
         longitude: place.longitude,
         category: place.category ?? undefined,
       });
-      router.back();
+      goBack();
     } catch (err) {
       showAlert('Error', err instanceof Error ? err.message : 'Could not add place.');
     }
@@ -83,7 +85,7 @@ export default function SuggestPlaceModal() {
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
       <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
         <View style={styles.header}>
-          <TouchableOpacity onPress={() => router.back()} accessibilityRole="button" accessibilityLabel="Cancel">
+          <TouchableOpacity onPress={() => goBack()} accessibilityRole="button" accessibilityLabel="Cancel">
             <Text style={styles.cancel}>Cancel</Text>
           </TouchableOpacity>
           <Text style={styles.title}>Suggest a Place</Text>

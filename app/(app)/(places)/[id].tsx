@@ -2,6 +2,7 @@ import { View, Text, StyleSheet, TouchableOpacity, ActivityIndicator, ScrollView
 import { LoadError } from '@/components/LoadError';
 import { showAlert, confirmAction } from '@/lib/alert';
 import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useGoBack } from '@/lib/navigation';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFavoritePlaces, useRatePlace } from '@/hooks/useFavoritePlaces';
 import { useProfile, useDeleteSavedPlace } from '@/hooks/useProfile';
@@ -23,6 +24,7 @@ const RATING_LABEL: Record<PlaceRatingValue, string> = {
 export default function PlaceDetailScreen() {
   const { id: placeId } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
+  const goBack = useGoBack('/(app)/(places)');
   const { data: profile } = useProfile();
   const { data: places = [], isLoading, isError, refetch } = useFavoritePlaces();
   const { mutateAsync: ratePlace } = useRatePlace();
@@ -53,7 +55,7 @@ export default function PlaceDetailScreen() {
       <View style={styles.root}>
         <SafeAreaView style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12 }}>
           <Text style={{ fontSize: 16, color: colors.textSecondary }}>This place no longer exists.</Text>
-          <TouchableOpacity onPress={() => router.back()} accessibilityRole="button">
+          <TouchableOpacity onPress={() => goBack()} accessibilityRole="button">
             <Text style={{ fontSize: 16, color: colors.accent, fontWeight: '600' }}>‹ Back</Text>
           </TouchableOpacity>
         </SafeAreaView>
@@ -68,7 +70,7 @@ export default function PlaceDetailScreen() {
     const doDelete = async () => {
       try {
         await deletePlace(place!.id);
-        router.back();
+        goBack();
       } catch (err) {
         showAlert('Error', err instanceof Error ? err.message : 'Could not remove place.');
       }
@@ -86,7 +88,7 @@ export default function PlaceDetailScreen() {
     <View style={styles.root}>
       <SafeAreaView style={styles.safeArea} edges={['top']}>
         <View style={styles.navBar}>
-          <TouchableOpacity onPress={() => router.back()} accessibilityRole="button" accessibilityLabel="Go back">
+          <TouchableOpacity onPress={() => goBack()} accessibilityRole="button" accessibilityLabel="Go back">
             <Text style={styles.backText}>‹ Back</Text>
           </TouchableOpacity>
         </View>

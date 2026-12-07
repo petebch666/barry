@@ -12,6 +12,7 @@ import {
 } from 'react-native';
 import { showAlert } from '@/lib/alert';
 import { useRouter, useLocalSearchParams } from 'expo-router';
+import { useGoBack } from '@/lib/navigation';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import * as Location from 'expo-location';
 import { useSavePlace } from '@/hooks/useProfile';
@@ -28,6 +29,7 @@ const CATEGORY_CHIPS = ['bar', 'restaurant', 'café', 'parc', 'autre'];
 
 export default function AddSavedPlaceScreen() {
   const router = useRouter();
+  const goBack = useGoBack('/(app)/(places)');
   const { placeId } = useLocalSearchParams<{ placeId?: string }>();
   const isEditing = !!placeId;
   const { mutateAsync: savePlace, isPending: isSaving } = useSavePlace();
@@ -115,7 +117,7 @@ export default function AddSavedPlaceScreen() {
       }
       try {
         await updatePlace({ placeId: placeId!, updates: parsed.data });
-        router.back();
+        goBack();
       } catch (err) {
         showAlert('Error', err instanceof Error ? err.message : 'Could not update place.');
       }
@@ -142,7 +144,7 @@ export default function AddSavedPlaceScreen() {
         category: parsed.data.category ?? null,
         osm_id: null,
       });
-      router.back();
+      goBack();
     } catch (err) {
       showAlert('Error', err instanceof Error ? err.message : 'Could not save place.');
     }
@@ -158,7 +160,7 @@ export default function AddSavedPlaceScreen() {
       <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
         <View style={styles.header}>
           <TouchableOpacity
-            onPress={() => router.back()}
+            onPress={() => goBack()}
             accessibilityRole="button"
             accessibilityLabel="Cancel"
           >

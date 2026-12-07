@@ -8,6 +8,7 @@ import {
 } from 'react-native';
 import { LoadError } from '@/components/LoadError';
 import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useGoBack } from '@/lib/navigation';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useGroup, useGroupMembers } from '@/hooks/useGroups';
 import { useGroupPings } from '@/hooks/usePings';
@@ -19,6 +20,7 @@ import type { Ping } from '@/schemas';
 export default function GroupDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
+  const goBack = useGoBack('/(app)/(profile)');
   const { data: group, isLoading: groupLoading, isError: groupError, refetch: refetchGroup } = useGroup(id);
   const { data: members = [], isLoading: membersLoading } = useGroupMembers(id);
   const { data: pings = [], isLoading: pingsLoading } = useGroupPings(id);
@@ -36,7 +38,7 @@ export default function GroupDetailScreen() {
       <View style={styles.root}>
         <SafeAreaView edges={['top']} style={styles.container}>
           <View style={styles.navBar}>
-            <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
+            <TouchableOpacity onPress={() => goBack()} style={styles.backBtn}>
               <Text style={styles.backText}>‹ Back</Text>
             </TouchableOpacity>
           </View>
@@ -66,7 +68,7 @@ export default function GroupDetailScreen() {
             <>
               {/* Nav */}
               <View style={styles.navBar}>
-                <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
+                <TouchableOpacity onPress={() => goBack()} style={styles.backBtn}>
                   <Text style={styles.backText}>‹ Back</Text>
                 </TouchableOpacity>
                 <View style={styles.headerActions}>

@@ -4,6 +4,7 @@ import {
   KeyboardAvoidingView, Platform,
 } from 'react-native';
 import { useRouter } from 'expo-router';
+import { useGoBack } from '@/lib/navigation';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useChangePassword } from '@/hooks/useAuth';
 import { showAlert } from '@/lib/alert';
@@ -12,6 +13,7 @@ import { colors, radii } from '@/lib/theme';
 
 export default function ChangePasswordModal() {
   const router = useRouter();
+  const goBack = useGoBack('/(app)/(profile)/settings');
   const [current, setCurrent] = useState('');
   const [next, setNext] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -26,7 +28,7 @@ export default function ChangePasswordModal() {
     }
     try {
       await changePassword(parsed.data);
-      router.back();
+      goBack();
       showAlert('Password changed', 'Use your new password next time you sign in.');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not change your password.');
@@ -38,7 +40,7 @@ export default function ChangePasswordModal() {
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
           <View style={styles.navBar}>
-            <TouchableOpacity onPress={() => router.back()} accessibilityRole="button" accessibilityLabel="Cancel">
+            <TouchableOpacity onPress={() => goBack()} accessibilityRole="button" accessibilityLabel="Cancel">
               <Text style={styles.cancelText}>Cancel</Text>
             </TouchableOpacity>
             <Text style={styles.title}>Change password</Text>

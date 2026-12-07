@@ -9,6 +9,7 @@ import {
 import { LoadError } from '@/components/LoadError';
 import { showAlert, confirmAction } from '@/lib/alert';
 import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useGoBack } from '@/lib/navigation';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useGroupMembers, useUpdateMemberRole, useRemoveMember } from '@/hooks/useGroups';
 import { useProfile } from '@/hooks/useProfile';
@@ -24,6 +25,7 @@ type Member = {
 
 export default function MembersScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
+  const goBack = useGoBack({ pathname: '/(app)/(groups)/[id]', params: { id } });
   const router = useRouter();
 
   const { data: profile } = useProfile();
@@ -95,7 +97,7 @@ export default function MembersScreen() {
     <View style={styles.root}>
       <SafeAreaView style={styles.container} edges={['top']}>
         <View style={styles.navBar}>
-          <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
+          <TouchableOpacity onPress={() => goBack()} style={styles.backBtn}>
             <Text style={styles.backText}>‹ Back</Text>
           </TouchableOpacity>
           <Text style={styles.title}>Members</Text>
