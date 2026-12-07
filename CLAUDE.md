@@ -23,6 +23,7 @@ deno test supabase/functions/check-vote-majority/check-vote-majority.test.ts
 deno test supabase/functions/fetch-nearby-places/fetch-nearby-places.test.ts
 deno test supabase/functions/notify-ping-cancelled/notify-ping-cancelled.test.ts
 deno test supabase/functions/notify-rsvp-change/notify-rsvp-change.test.ts
+deno test supabase/functions/notify-time/notify-time.test.ts
 
 # DB/RLS tests
 npx supabase start
