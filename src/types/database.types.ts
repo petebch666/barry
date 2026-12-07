@@ -51,6 +51,7 @@ export type Database = {
           rating: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           app_version?: string | null
           created_at?: string
@@ -97,6 +98,7 @@ export type Database = {
           role: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           group_id: string
           joined_at?: string
@@ -136,6 +138,7 @@ export type Database = {
           invite_code: string
           name: string
         }
+        ComputedFields: never
         Insert: {
           avatar_url?: string | null
           created_at?: string
@@ -180,6 +183,7 @@ export type Database = {
           vote_timer_minutes: number | null
           voting_deadline: string | null
         }
+        ComputedFields: never
         Insert: {
           confirmed_place_id?: string | null
           created_at?: string
@@ -243,6 +247,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -293,6 +298,7 @@ export type Database = {
           source: string
           suggested_by: string | null
         }
+        ComputedFields: never
         Insert: {
           address?: string | null
           batch?: number
@@ -350,6 +356,7 @@ export type Database = {
           id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           avatar_url?: string | null
           created_at?: string
@@ -374,6 +381,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           platform: string
@@ -410,6 +418,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           latitude?: number | null
@@ -461,6 +470,7 @@ export type Database = {
           osm_id: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           address?: string | null
           category?: string | null
@@ -493,6 +503,49 @@ export type Database = {
           },
         ]
       }
+      time_suggestions: {
+        Row: {
+          created_at: string
+          id: string
+          ping_id: string
+          suggested_time: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          ping_id: string
+          suggested_time: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          ping_id?: string
+          suggested_time?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "time_suggestions_ping_id_fkey"
+            columns: ["ping_id"]
+            isOneToOne: false
+            referencedRelation: "pings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "time_suggestions_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       votes: {
         Row: {
           created_at: string
@@ -501,6 +554,7 @@ export type Database = {
           place_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -544,10 +598,16 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      cancel_expired_pings: { Args: never; Returns: undefined }
-      delete_user: { Args: never; Returns: undefined }
-      export_my_data: { Args: never; Returns: Json }
-      generate_invite_code: { Args: never; Returns: string }
+      cancel_expired_pings: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
+      delete_user: { Args: Record<PropertyKey, never>; Returns: undefined }
+      export_my_data: { Args: Record<PropertyKey, never>; Returns: Json }
+      generate_invite_code: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
       is_group_admin: { Args: { gid: string }; Returns: boolean }
       is_group_member: { Args: { gid: string }; Returns: boolean }
       lookup_group_by_invite_code: {
@@ -558,7 +618,10 @@ export type Database = {
           name: string
         }[]
       }
-      nullify_terminal_ping_locations: { Args: never; Returns: undefined }
+      nullify_terminal_ping_locations: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       request_more_places: {
         Args: { p_ping_id: string }
         Returns: {
