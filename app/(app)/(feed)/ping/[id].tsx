@@ -19,6 +19,7 @@ import { Button } from '@/components/Button';
 import { Badge } from '@/components/Badge';
 import { makeStyles, useColors, type Palette } from '@/lib/theme';
 import { Icon } from '@/components/Icon';
+import { PingWhen } from '@/components/PingWhen';
 import PingMap from '@/components/PingMap';
 import { MapErrorBoundary } from '@/components/MapErrorBoundary';
 import type { Place } from '@/schemas';
@@ -157,6 +158,8 @@ export default function PingDetailScreen() {
             <Text style={styles.rsvpCount}>{inCount}/{totalCount} in</Text>
           </View>
         </Card>
+
+        <PingWhen ping={ping} myUserId={profile?.id} />
 
         <WhoIsComing answers={memberAnswers(groupMembers, rsvps, ping.created_by)} />
 

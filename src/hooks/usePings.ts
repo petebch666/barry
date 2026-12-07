@@ -2,7 +2,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
 import { supabase } from '@/lib/supabase';
 import { uniqueTopic } from '@/lib/realtime';
-import { CreatePingSchema, type Ping, type Place, type CreatePing } from '@/schemas';
+import { CreatePingSchema, SetPingTimeSchema, type Ping, type Place, type CreatePing, type SetPingTime } from '@/schemas';
 
 const QUERY_KEY = 'pings';
 
@@ -147,6 +147,26 @@ export function useCreatePing() {
     onSuccess: (ping) => {
       queryClient.invalidateQueries({ queryKey: [QUERY_KEY, 'feed'] });
       queryClient.invalidateQueries({ queryKey: [QUERY_KEY, 'group', ping.group_id] });
+    },
+  });
+}
+
+/** The pinger sets or changes the meetup time, or picks a suggested one. */
+export function useSetPingTime() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (input: SetPingTime) => {
+      const parsed = SetPingTimeSchema.parse(input);
+      const { error } = await supabase
+        .from('pings')
+        .update({ proposed_time: parsed.proposed_time })
+        .eq('id', parsed.ping_id);
+      if (error) throw error;
+    },
+    onSuccess: (_data, input) => {
+      queryClient.invalidateQueries({ queryKey: [QUERY_KEY, input.ping_id] });
+      queryClient.invalidateQueries({ queryKey: [QUERY_KEY, 'feed'] });
     },
   });
 }

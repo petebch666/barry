@@ -36,8 +36,19 @@ describe('CreatePingSchema', () => {
     expect(() => CreatePingSchema.parse({
       group_id: validGroupId,
       message: 'Drinks?',
-      proposed_time: '2026-07-01T20:00:00.000Z',
+      proposed_time: new Date(Date.now() + 3 * 60 * 60 * 1000).toISOString(),
     })).not.toThrow();
+  });
+
+  test('rejects a proposed_time in the past or more than 60 days away', () => {
+    const day = 24 * 60 * 60 * 1000;
+    for (const offset of [-60 * 1000, 61 * day]) {
+      expect(() => CreatePingSchema.parse({
+        group_id: validGroupId,
+        message: 'Drinks?',
+        proposed_time: new Date(Date.now() + offset).toISOString(),
+      })).toThrow();
+    }
   });
 
   test('rejects malformed proposed_time', () => {

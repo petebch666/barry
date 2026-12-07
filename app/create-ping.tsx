@@ -11,7 +11,9 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useCreatePing } from '@/hooks/usePings';
 import { useGroups } from '@/hooks/useGroups';
 import { radii, makeStyles, useColors } from '@/lib/theme';
-import type { Group } from '@/schemas';
+import { MeetupTimeSchema, type Group } from '@/schemas';
+import { TimePicker } from '@/components/TimePicker';
+import { defaultMeetupTime } from '@/utils/meetupTime';
 
 const VOTE_TIMER_OPTIONS: { label: string; value: number | null }[] = [
   { label: 'No timer', value: null },
@@ -30,6 +32,7 @@ export default function CreatePingModal() {
   const [selectedGroupId, setSelectedGroupId] = useState<string | null>(null);
   const [message, setMessage] = useState('');
   const [voteTimerMinutes, setVoteTimerMinutes] = useState<number | null>(null);
+  const [time, setTime] = useState<Date | null>(null);
   const { mutateAsync: createPing, isPending } = useCreatePing();
 
   const selectedGroup = groups?.find((g) => g.id === selectedGroupId);
@@ -45,10 +48,19 @@ export default function CreatePingModal() {
       showAlert('Message required', 'Tell your friends why you\'re pinging them.');
       return;
     }
+    const proposedTime = time ? time.toISOString() : null;
+    if (proposedTime) {
+      const parsed = MeetupTimeSchema.safeParse(proposedTime);
+      if (!parsed.success) {
+        showAlert('Pick another time', parsed.error.issues[0]?.message ?? 'This time is not available.');
+        return;
+      }
+    }
     try {
       const ping = await createPing({
         group_id: selectedGroupId,
         message: trimmed,
+        proposed_time: proposedTime,
         vote_timer_minutes: voteTimerMinutes,
       });
       router.replace(`/(app)/(feed)/ping/${ping.id}`);
@@ -127,6 +139,34 @@ export default function CreatePingModal() {
             accessibilityLabel="Ping message"
           />
           <Text style={styles.hint}>{message.length}/500</Text>
+
+          <Text style={styles.label}>When (optional)</Text>
+          <View style={styles.groupList}>
+            {([['No time', false], ['Set a time', true]] as const).map(([label, on]) => (
+              <TouchableOpacity
+                hitSlop={{ top: 6, bottom: 6 }}
+                key={label}
+                style={[styles.groupChip, !!time === on && styles.groupChipSelected]}
+                onPress={() => setTime(on ? (time ?? defaultMeetupTime()) : null)}
+                accessibilityRole="button"
+                accessibilityLabel={label}
+                accessibilityState={{ selected: !!time === on }}
+              >
+                <Text style={[styles.groupChipText, !!time === on && styles.groupChipTextSelected]}>{label}</Text>
+              </TouchableOpacity>
+            ))}
+          </View>
+          {time && (
+            <View style={styles.timePicker}>
+              <TimePicker
+                value={time}
+                onChange={setTime}
+                minimumDate={new Date()}
+                maximumDate={new Date(Date.now() + 60 * 24 * 60 * 60 * 1000)}
+              />
+            </View>
+          )}
+          <Text style={styles.whenHint}>Friends can suggest another time; you pick.</Text>
 
           <Text style={styles.label}>Vote timer (optional)</Text>
           <View style={styles.groupList}>
@@ -245,6 +285,8 @@ const useStyles = makeStyles((colors) => ({
     fontSize: 16,
     color: colors.text,
   },
+  timePicker: { marginTop: 10 },
+  whenHint: { fontSize: 13, color: colors.textTertiary, marginTop: 8 },
   inputMultiline: { minHeight: 100, textAlignVertical: 'top' },
   hint: { fontSize: 12, color: colors.textTertiary, alignSelf: 'flex-end' },
   summary: {

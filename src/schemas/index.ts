@@ -52,11 +52,44 @@ export const PingSchema = z.object({
   created_at: z.string().datetime(),
 });
 
+// A meetup time: after now and within 60 days, like the database policy on
+// time_suggestions (028).
+const MAX_DAYS_AHEAD = 60;
+export const MeetupTimeSchema = z
+  .string()
+  .datetime()
+  .refine((iso) => Date.parse(iso) > Date.now(), 'Pick a time in the future')
+  .refine(
+    (iso) => Date.parse(iso) < Date.now() + MAX_DAYS_AHEAD * 24 * 60 * 60 * 1000,
+    `Pick a time in the next ${MAX_DAYS_AHEAD} days`,
+  );
+
 export const CreatePingSchema = z.object({
   group_id: z.string().uuid(),
   message: z.string().min(1, 'Message is required').max(500),
-  proposed_time: z.string().datetime().nullable().optional(),
+  proposed_time: MeetupTimeSchema.nullable().optional(),
   vote_timer_minutes: z.number().int().positive().nullable().optional(),
+});
+
+export const SetPingTimeSchema = z.object({
+  ping_id: z.string().uuid(),
+  proposed_time: MeetupTimeSchema,
+});
+
+// ─── Time suggestions ────────────────────────────────────────────────────────
+
+export const TimeSuggestionSchema = z.object({
+  id: z.string().uuid(),
+  ping_id: z.string().uuid(),
+  user_id: z.string().uuid(),
+  suggested_time: z.string(),
+  created_at: z.string(),
+  updated_at: z.string(),
+});
+
+export const SuggestTimeSchema = z.object({
+  ping_id: z.string().uuid(),
+  suggested_time: MeetupTimeSchema,
 });
 
 // ─── RSVPs ───────────────────────────────────────────────────────────────────
@@ -219,6 +252,9 @@ export type CreateGroup = z.infer<typeof CreateGroupSchema>;
 export type Ping = z.infer<typeof PingSchema>;
 export type PingStatus = z.infer<typeof PingStatusSchema>;
 export type CreatePing = z.infer<typeof CreatePingSchema>;
+export type SetPingTime = z.infer<typeof SetPingTimeSchema>;
+export type TimeSuggestion = z.infer<typeof TimeSuggestionSchema>;
+export type SuggestTime = z.infer<typeof SuggestTimeSchema>;
 export type Rsvp = z.infer<typeof RsvpSchema>;
 export type RsvpStatus = z.infer<typeof RsvpStatusSchema>;
 export type UpsertRsvp = z.infer<typeof UpsertRsvpSchema>;

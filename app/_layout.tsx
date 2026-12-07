@@ -158,6 +158,7 @@ function AuthGate() {
       <Stack.Screen name="create-ping" options={{ ...sheetScreen, title: 'New ping' }} />
       <Stack.Screen name="rsvp/[pingId]" options={{ ...sheetScreen, title: 'Your answer' }} />
       <Stack.Screen name="suggest-place/[pingId]" options={{ ...sheetScreen, title: 'Suggest a place' }} />
+      <Stack.Screen name="ping-time/[pingId]" options={{ ...sheetScreen, title: 'Time' }} />
       <Stack.Screen name="add-saved-place" options={{ ...sheetScreen, title: 'Add place' }} />
       <Stack.Screen name="join/[code]" options={{ ...pushedScreen, title: 'Join group' }} />
       <Stack.Screen name="invite/[groupId]" options={{ ...sheetScreen, title: 'Invite friends' }} />

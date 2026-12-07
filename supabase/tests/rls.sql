@@ -3,7 +3,7 @@
 -- Requires: local Supabase stack running (npx supabase start)
 
 BEGIN;
-SELECT plan(100);
+SELECT plan(115);
 
 -- ─── Helpers ─────────────────────────────────────────────────
 
@@ -889,6 +889,117 @@ SELECT is(
 SELECT ok(
   NOT has_function_privilege('anon', 'generate_invite_code()', 'EXECUTE'),
   'signed-out callers cannot generate codes'
+);
+
+-- ─── Test: time suggestions (028) ────────────────────────────
+SELECT tests.authenticate_as_service_role();
+INSERT INTO pings (id, group_id, created_by, message, proposed_time)
+VALUES ('bbbbbbbb-0000-0000-0000-000000000028', 'aaaaaaaa-0000-0000-0000-000000000001',
+        tests.get_supabase_uid('alice'), 'Time test', NOW() + INTERVAL '3 hours');
+
+SELECT ok(
+  (SELECT relrowsecurity FROM pg_class WHERE relname = 'time_suggestions'),
+  'time_suggestions has RLS enabled'
+);
+
+SELECT tests.authenticate_as('bob');
+SELECT lives_ok(
+  $$ INSERT INTO time_suggestions (ping_id, user_id, suggested_time)
+     VALUES ('bbbbbbbb-0000-0000-0000-000000000028', auth.uid(), NOW() + INTERVAL '4 hours') $$,
+  'a member can suggest another time'
+);
+SELECT lives_ok(
+  $$ INSERT INTO time_suggestions (ping_id, user_id, suggested_time)
+     VALUES ('bbbbbbbb-0000-0000-0000-000000000028', auth.uid(), NOW() + INTERVAL '5 hours')
+     ON CONFLICT (ping_id, user_id) DO UPDATE SET suggested_time = EXCLUDED.suggested_time $$,
+  'a member can change their suggestion (one per person)'
+);
+SELECT throws_ok(
+  $$ INSERT INTO time_suggestions (ping_id, user_id, suggested_time)
+     VALUES ('bbbbbbbb-0000-0000-0000-000000000028', auth.uid(), NOW() - INTERVAL '1 hour')
+     ON CONFLICT (ping_id, user_id) DO UPDATE SET suggested_time = EXCLUDED.suggested_time $$,
+  '42501', NULL,
+  'a suggestion cannot be in the past'
+);
+SELECT throws_ok(
+  $$ INSERT INTO time_suggestions (ping_id, user_id, suggested_time)
+     VALUES ('bbbbbbbb-0000-0000-0000-000000000028', auth.uid(), NOW() + INTERVAL '90 days')
+     ON CONFLICT (ping_id, user_id) DO UPDATE SET suggested_time = EXCLUDED.suggested_time $$,
+  '42501', NULL,
+  'a suggestion cannot be more than 60 days away'
+);
+SELECT throws_ok(
+  format($$ INSERT INTO time_suggestions (ping_id, user_id, suggested_time)
+     VALUES ('bbbbbbbb-0000-0000-0000-000000000028', %L, NOW() + INTERVAL '4 hours') $$,
+     tests.get_supabase_uid('alice')),
+  '42501', NULL,
+  'a member cannot suggest a time in someone else''s name'
+);
+
+SELECT tests.authenticate_as('alice');
+SELECT throws_ok(
+  $$ INSERT INTO time_suggestions (ping_id, user_id, suggested_time)
+     VALUES ('bbbbbbbb-0000-0000-0000-000000000028', auth.uid(), NOW() + INTERVAL '4 hours') $$,
+  '42501', NULL,
+  'the pinger sets the time instead of suggesting one'
+);
+SELECT results_eq(
+  $$ SELECT count(*)::int FROM time_suggestions WHERE ping_id = 'bbbbbbbb-0000-0000-0000-000000000028' $$,
+  ARRAY[1],
+  'the pinger sees the suggestions'
+);
+UPDATE time_suggestions SET suggested_time = NOW() + INTERVAL '6 hours'
+WHERE ping_id = 'bbbbbbbb-0000-0000-0000-000000000028';
+DELETE FROM time_suggestions WHERE ping_id = 'bbbbbbbb-0000-0000-0000-000000000028';
+SELECT lives_ok(
+  $$ UPDATE pings SET proposed_time = NOW() + INTERVAL '5 hours'
+     WHERE id = 'bbbbbbbb-0000-0000-0000-000000000028' $$,
+  'the pinger can pick another time'
+);
+
+SELECT tests.authenticate_as_service_role();
+SELECT results_eq(
+  $$ SELECT count(*)::int FROM time_suggestions
+     WHERE ping_id = 'bbbbbbbb-0000-0000-0000-000000000028'
+       AND suggested_time BETWEEN NOW() + INTERVAL '4 hours 59 minutes' AND NOW() + INTERVAL '5 hours 1 minute' $$,
+  ARRAY[1],
+  'nobody can change or delete someone else''s suggestion'
+);
+
+-- Charlie joined the group earlier in this file; Dave is only in his own.
+SELECT tests.authenticate_as('dave');
+SELECT results_eq(
+  $$ SELECT count(*)::int FROM time_suggestions $$,
+  ARRAY[0],
+  'a non-member cannot read time suggestions'
+);
+SELECT throws_ok(
+  $$ INSERT INTO time_suggestions (ping_id, user_id, suggested_time)
+     VALUES ('bbbbbbbb-0000-0000-0000-000000000028', auth.uid(), NOW() + INTERVAL '4 hours') $$,
+  '42501', NULL,
+  'a non-member cannot suggest a time'
+);
+
+SELECT tests.authenticate_as('bob');
+SELECT ok(
+  jsonb_array_length(export_my_data() -> 'time_suggestions') = 1,
+  'the data export includes your time suggestions'
+);
+DELETE FROM time_suggestions WHERE ping_id = 'bbbbbbbb-0000-0000-0000-000000000028';
+SELECT results_eq(
+  $$ SELECT count(*)::int FROM time_suggestions WHERE ping_id = 'bbbbbbbb-0000-0000-0000-000000000028' $$,
+  ARRAY[0],
+  'a member can withdraw their suggestion'
+);
+
+SELECT tests.authenticate_as_service_role();
+UPDATE pings SET status = 'cancelled' WHERE id = 'bbbbbbbb-0000-0000-0000-000000000028';
+SELECT tests.authenticate_as('bob');
+SELECT throws_ok(
+  $$ INSERT INTO time_suggestions (ping_id, user_id, suggested_time)
+     VALUES ('bbbbbbbb-0000-0000-0000-000000000028', auth.uid(), NOW() + INTERVAL '4 hours') $$,
+  '42501', NULL,
+  'no suggestions once the ping is over'
 );
 
 SELECT * FROM finish();

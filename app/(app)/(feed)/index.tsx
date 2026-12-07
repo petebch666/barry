@@ -17,6 +17,7 @@ import { Badge } from '@/components/Badge';
 import { Icon } from '@/components/Icon';
 import { makeStyles, useColors } from '@/lib/theme';
 import { openDirections } from '@/utils/openDirections';
+import { formatMeetupTime } from '@/utils/meetupTime';
 import type { Ping, Place } from '@/schemas';
 
 type FeedPing = Ping & {
@@ -143,18 +144,14 @@ function PingCard({ ping, isOut }: { ping: FeedPing; isOut: boolean }) {
             )}
             {ping.proposed_time && (
               <Text style={styles.time}>
-                {new Date(ping.proposed_time).toLocaleString(undefined, {
-                  weekday: 'short', hour: '2-digit', minute: '2-digit',
-                })}
+                {formatMeetupTime(ping.proposed_time)}
               </Text>
             )}
           </>
         ) : (
           ping.proposed_time && (
             <Text style={styles.time}>
-              {new Date(ping.proposed_time).toLocaleString(undefined, {
-                weekday: 'short', hour: '2-digit', minute: '2-digit',
-              })}
+              {formatMeetupTime(ping.proposed_time)}
             </Text>
           )
         )}
