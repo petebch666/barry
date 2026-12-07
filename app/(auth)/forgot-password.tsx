@@ -4,6 +4,7 @@ import {
   KeyboardAvoidingView, Platform,
 } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useGoBack } from '@/lib/navigation';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRequestPasswordReset } from '@/hooks/useAuth';
 import { EmailAuthSchema } from '@/schemas';
@@ -11,6 +12,7 @@ import { colors, radii } from '@/lib/theme';
 
 export default function ForgotPasswordScreen() {
   const router = useRouter();
+  const goBack = useGoBack('/(auth)/sign-in');
   const params = useLocalSearchParams<{ email?: string }>();
   const [email, setEmail] = useState(params.email ?? '');
   const [error, setError] = useState<string | null>(null);
@@ -34,7 +36,7 @@ export default function ForgotPasswordScreen() {
     <View style={styles.root}>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <SafeAreaView style={styles.container}>
-          <TouchableOpacity onPress={() => router.back()} accessibilityRole="button" accessibilityLabel="Back">
+          <TouchableOpacity onPress={() => goBack()} accessibilityRole="button" accessibilityLabel="Back">
             <Text style={styles.back}>‹ Back</Text>
           </TouchableOpacity>
 

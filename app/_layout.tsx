@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import { View, Text, StyleSheet, Platform } from 'react-native';
+import { View, Text, StyleSheet, Platform, AppState } from 'react-native';
 import { Stack, useRouter, useSegments, type ErrorBoundaryProps } from 'expo-router';
 import { colors, BARRY_HEADER_HEIGHT } from '@/lib/theme';
-import { MutationCache, QueryCache, QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { focusManager, MutationCache, QueryCache, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { StatusBar } from 'expo-status-bar';
 import * as Notifications from 'expo-notifications';
@@ -44,7 +44,22 @@ export function ErrorBoundary(props: ErrorBoundaryProps) {
   return <ErrorScreen {...props} />;
 }
 
+// React Query refetches stale data on "window focus", which doesn't exist on
+// iOS/Android. While Barry is in the background its realtime connection drops
+// and misses events (a vote, a confirmed place), so treat coming back to the
+// foreground as focus and refetch then.
+function useRefetchOnForeground() {
+  useEffect(() => {
+    if (Platform.OS === 'web') return;
+    const sub = AppState.addEventListener('change', (state) => {
+      focusManager.setFocused(state === 'active');
+    });
+    return () => sub.remove();
+  }, []);
+}
+
 export default function RootLayout() {
+  useRefetchOnForeground();
   return (
     <QueryClientProvider client={queryClient}>
       <GestureHandlerRootView style={{ flex: 1 }}>

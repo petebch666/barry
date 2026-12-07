@@ -4,7 +4,8 @@ import {
 } from 'react-native';
 import { showAlert } from '@/lib/alert';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { useGoBack } from '@/lib/navigation';
+import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import * as Location from 'expo-location';
 import { useUpsertRsvp } from '@/hooks/useRsvps';
 import { usePing } from '@/hooks/usePings';
@@ -30,6 +31,7 @@ const DEFAULT_REGION = { latitude: 48.8566, longitude: 2.3522 };
 
 export default function RsvpModal() {
   const { pingId } = useLocalSearchParams<{ pingId: string }>();
+  const goBack = useGoBack({ pathname: '/(app)/(feed)/ping/[id]', params: { id: pingId } });
   const router = useRouter();
   const { data: ping } = usePing(pingId);
   const { mutateAsync: upsertRsvp, isPending } = useUpsertRsvp();
@@ -110,7 +112,7 @@ export default function RsvpModal() {
     }
     try {
       await upsertRsvp({ ping_id: pingId, status: selected, location: location ?? undefined });
-      router.back();
+      goBack();
     } catch (err) {
       showAlert('Error', err instanceof Error ? err.message : 'Could not save your RSVP.');
     }
@@ -119,7 +121,7 @@ export default function RsvpModal() {
   return (
     <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
       <View style={styles.header}>
-        <TouchableOpacity onPress={() => router.back()} accessibilityRole="button" accessibilityLabel="Cancel">
+        <TouchableOpacity onPress={() => goBack()} accessibilityRole="button" accessibilityLabel="Cancel">
           <Text style={styles.cancel}>Cancel</Text>
         </TouchableOpacity>
         <Text style={styles.title}>Your RSVP</Text>
@@ -206,33 +208,37 @@ export default function RsvpModal() {
         presentationStyle="fullScreen"
         onRequestClose={dismissMapModal}
       >
-        <SafeAreaView style={styles.modalContainer} edges={['top', 'bottom']}>
-          <View style={styles.modalHeader}>
-            <TouchableOpacity onPress={cancelMapModal} accessibilityRole="button" accessibilityLabel="Cancel">
-              <Text style={styles.modalCancel}>Cancel</Text>
-            </TouchableOpacity>
-            <Text style={styles.modalTitle}>
-              {locationMode === 'gps' ? 'Your location' : 'Set location'}
-            </Text>
-            <TouchableOpacity onPress={confirmMapLocation} disabled={locating} accessibilityRole="button" accessibilityLabel="Confirm">
-              <Text style={[styles.modalConfirm, locating && { opacity: 0.4 }]}>Confirm</Text>
-            </TouchableOpacity>
-          </View>
+        {/* A Modal is a separate native root: without its own provider the
+            insets are 0 and the header slides under the status bar. */}
+        <SafeAreaProvider>
+          <SafeAreaView style={styles.modalContainer} edges={['top', 'bottom']}>
+            <View style={styles.modalHeader}>
+              <TouchableOpacity onPress={cancelMapModal} accessibilityRole="button" accessibilityLabel="Cancel">
+                <Text style={styles.modalCancel}>Cancel</Text>
+              </TouchableOpacity>
+              <Text style={styles.modalTitle}>
+                {locationMode === 'gps' ? 'Your location' : 'Set location'}
+              </Text>
+              <TouchableOpacity onPress={confirmMapLocation} disabled={locating} accessibilityRole="button" accessibilityLabel="Confirm">
+                <Text style={[styles.modalConfirm, locating && { opacity: 0.4 }]}>Confirm</Text>
+              </TouchableOpacity>
+            </View>
 
-          {locating ? (
-            <View style={styles.modalLoading}>
-              <ActivityIndicator size="large" color={colors.accent} />
-              <Text style={styles.modalLoadingText}>Finding your location…</Text>
-            </View>
-          ) : (
-            <View style={{ flex: 1 }}>
-              <PinMapPicker
-                initialLocation={pendingLocation}
-                onLocationChange={setPendingLocation}
-              />
-            </View>
-          )}
-        </SafeAreaView>
+            {locating ? (
+              <View style={styles.modalLoading}>
+                <ActivityIndicator size="large" color={colors.accent} />
+                <Text style={styles.modalLoadingText}>Finding your location…</Text>
+              </View>
+            ) : (
+              <View style={{ flex: 1 }}>
+                <PinMapPicker
+                  initialLocation={pendingLocation}
+                  onLocationChange={setPendingLocation}
+                />
+              </View>
+            )}
+          </SafeAreaView>
+        </SafeAreaProvider>
       </Modal>
     </SafeAreaView>
   );

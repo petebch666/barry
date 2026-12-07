@@ -5,12 +5,14 @@ import {
 } from 'react-native';
 import { showAlert } from '@/lib/alert';
 import { useRouter } from 'expo-router';
+import { useGoBack } from '@/lib/navigation';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useCreateGroup } from '@/hooks/useGroups';
 import { colors, radii } from '@/lib/theme';
 
 export default function CreateGroupModal() {
   const router = useRouter();
+  const goBack = useGoBack('/(app)/(profile)');
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const { mutateAsync: createGroup, isPending } = useCreateGroup();
@@ -40,7 +42,7 @@ export default function CreateGroupModal() {
         <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
           <View style={styles.navBar}>
             <TouchableOpacity
-              onPress={() => router.back()}
+              onPress={() => goBack()}
               accessibilityRole="button"
               accessibilityLabel="Cancel"
             >

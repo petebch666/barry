@@ -4,6 +4,7 @@ import {
   ActivityIndicator, KeyboardAvoidingView, Platform,
 } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useGoBack } from '@/lib/navigation';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { showAlert } from '@/lib/alert';
 import { useSendFeedback } from '@/hooks/useFeedback';
@@ -14,6 +15,7 @@ const MAX_LENGTH = 1000;
 
 export default function FeedbackModal() {
   const router = useRouter();
+  const goBack = useGoBack('/(app)/(feed)');
   const params = useLocalSearchParams<{ pingId?: string; rating?: string }>();
   const pingId = params.pingId;
   const isOutcome = !!pingId;
@@ -36,7 +38,7 @@ export default function FeedbackModal() {
     }
     try {
       await sendFeedback(parsed.data);
-      router.back();
+      goBack();
       showAlert('Thanks!', 'Your feedback helps make Barry better.');
     } catch (err) {
       showAlert('Error', err instanceof Error ? err.message : 'Could not send your feedback.');
@@ -48,7 +50,7 @@ export default function FeedbackModal() {
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
         <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
           <View style={styles.navBar}>
-            <TouchableOpacity onPress={() => router.back()} accessibilityRole="button" accessibilityLabel="Cancel">
+            <TouchableOpacity onPress={() => goBack()} accessibilityRole="button" accessibilityLabel="Cancel">
               <Text style={styles.cancelText}>Cancel</Text>
             </TouchableOpacity>
             <Text style={styles.title}>{isOutcome ? 'How did it go?' : 'Send feedback'}</Text>

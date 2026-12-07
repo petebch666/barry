@@ -9,6 +9,7 @@ import {
 import { showAlert } from '@/lib/alert';
 import * as Clipboard from 'expo-clipboard';
 import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useGoBack } from '@/lib/navigation';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useGroup, useInviteLink } from '@/hooks/useGroups';
 import { GlassCard } from '@/components/GlassCard';
@@ -17,6 +18,7 @@ import { colors } from '@/lib/theme';
 
 export default function InviteModal() {
   const { groupId } = useLocalSearchParams<{ groupId: string }>();
+  const goBack = useGoBack({ pathname: '/(app)/(groups)/[id]', params: { id: groupId } });
   const router = useRouter();
   const { data: group } = useGroup(groupId);
   const { data: inviteLink, isLoading } = useInviteLink(groupId);
@@ -48,7 +50,7 @@ export default function InviteModal() {
           <View style={{ width: 56 }} />
           <Text style={styles.title}>Invite people</Text>
           <TouchableOpacity
-            onPress={() => router.back()}
+            onPress={() => goBack()}
             accessibilityRole="button"
             accessibilityLabel="Close"
           >
