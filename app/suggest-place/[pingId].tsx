@@ -217,6 +217,8 @@ const useStyles = makeStyles((colors) => ({
   modeChip: {
     flex: 1,
     alignItems: 'center',
+    justifyContent: 'center',
+    minHeight: 44,
     paddingVertical: 10,
     borderRadius: radii.pill,
     borderWidth: 1,

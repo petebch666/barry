@@ -152,6 +152,7 @@ function PlaceCard({
       </TouchableOpacity>
       {place.address && (
         <TouchableOpacity
+          hitSlop={{ top: 12, bottom: 12 }}
           onPress={() => openDirections(place.latitude, place.longitude, place.name)}
           accessibilityRole="button"
           accessibilityLabel={`Get directions to ${place.name}`}
@@ -204,6 +205,8 @@ const useStyles = makeStyles((colors) => ({
   modeChip: {
     flex: 1,
     alignItems: 'center',
+    justifyContent: 'center',
+    minHeight: 44,
     paddingVertical: 10,
     borderRadius: radii.pill,
     borderWidth: 1,

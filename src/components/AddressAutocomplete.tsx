@@ -121,6 +121,8 @@ const useStyles = makeStyles((colors) => ({
     overflow: 'hidden',
   },
   dropdownRow: {
+    minHeight: 44,
+    justifyContent: 'center',
     paddingHorizontal: 16,
     paddingVertical: 12,
     borderBottomWidth: 1,

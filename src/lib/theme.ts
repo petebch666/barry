@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import { StyleSheet, useColorScheme } from 'react-native';
+import { useA11ySetting } from '@/lib/accessibility';
 
 // Semantic colours, after the iOS system palette (docs/DESIGN.md rule 7).
 // Status colours stay 6-digit hex so a screen can add an alpha suffix
@@ -9,6 +10,8 @@ const dark = {
   // Solid grouped surfaces (iOS secondary / tertiary system grouped background).
   card: '#1C1C1E',
   cardHigh: '#2C2C2E',
+  // Cards have no outline, except with Increase Contrast.
+  cardBorder: 'transparent',
   surface: 'rgba(255,255,255,0.06)',
   surfaceHigh: 'rgba(255,255,255,0.10)',
   field: 'rgba(255,255,255,0.06)',
@@ -38,6 +41,7 @@ const light: Palette = {
   bg: '#F2F2F7',
   card: '#FFFFFF',
   cardHigh: '#E5E5EA',
+  cardBorder: 'transparent',
   surface: 'rgba(0,0,0,0.04)',
   surfaceHigh: 'rgba(0,0,0,0.07)',
   field: '#FFFFFF',
@@ -59,25 +63,74 @@ const light: Palette = {
   glassFallback: 'rgba(242,242,247,0.92)',
 };
 
-export const palettes = { light, dark: dark as Palette };
+// Increase Contrast (docs/DESIGN.md rules 7 and 10): stronger secondary text,
+// visible borders and outlined cards; colours darker on light, lighter on dark.
+const darkHighContrast: Palette = {
+  ...dark,
+  cardHigh: '#3A3A3C',
+  cardBorder: 'rgba(255,255,255,0.35)',
+  border: 'rgba(255,255,255,0.35)',
+  borderStrong: 'rgba(255,255,255,0.50)',
+  textSecondary: 'rgba(235,235,245,0.85)',
+  textTertiary: 'rgba(235,235,245,0.62)',
+  accent: '#A78BFA',
+  accentSoft: 'rgba(167,139,250,0.30)',
+  success: '#34D399',
+  warning: '#FBBF24',
+  error: '#F87171',
+  info: '#60A5FA',
+  neutral: '#CBD5E1',
+  glassFallback: '#1C1C1E',
+};
 
-export type Scheme = keyof typeof palettes;
+const lightHighContrast: Palette = {
+  ...light,
+  cardHigh: '#D1D1D6',
+  cardBorder: 'rgba(60,60,67,0.45)',
+  border: 'rgba(60,60,67,0.45)',
+  borderStrong: 'rgba(60,60,67,0.65)',
+  textSecondary: 'rgba(60,60,67,0.88)',
+  textTertiary: 'rgba(60,60,67,0.68)',
+  accent: '#5B21B6',
+  accentSoft: 'rgba(91,33,182,0.16)',
+  success: '#047857',
+  warning: '#92400E',
+  error: '#B91C1C',
+  info: '#1D4ED8',
+  neutral: '#475569',
+  glassFallback: '#F2F2F7',
+};
+
+export const palettes = {
+  light,
+  dark: dark as Palette,
+  lightHighContrast,
+  darkHighContrast,
+};
+
+export type Scheme = 'light' | 'dark';
+export type PaletteName = keyof typeof palettes;
 
 export function useScheme(): Scheme {
   return useColorScheme() === 'light' ? 'light' : 'dark';
 }
 
-export function useColors(): Palette {
-  return palettes[useScheme()];
+function usePaletteName(): PaletteName {
+  const scheme = useScheme();
+  return useA11ySetting('increaseContrast') ? `${scheme}HighContrast` : scheme;
 }
 
-// Styles that follow light / dark mode: both sheets are built once, on first
-// use, and the hook picks the one for the current scheme.
+export function useColors(): Palette {
+  return palettes[usePaletteName()];
+}
+
+// Styles that follow light / dark mode and Increase Contrast: each sheet is
+// built once, on first use, and the hook picks the one for the current setting.
 export function makeStyles<T extends StyleSheet.NamedStyles<T>>(factory: (colors: Palette) => T) {
-  const sheets: Partial<Record<Scheme, T>> = {};
+  const sheets: Partial<Record<PaletteName, T>> = {};
   return function useStyles(): T {
-    const scheme = useScheme();
-    return useMemo(() => (sheets[scheme] ??= StyleSheet.create(factory(palettes[scheme]))), [scheme]);
+    const name = usePaletteName();
+    return useMemo(() => (sheets[name] ??= StyleSheet.create(factory(palettes[name]))), [name]);
   };
 }
 

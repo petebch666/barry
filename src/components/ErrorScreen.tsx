@@ -39,6 +39,8 @@ const useStyles = makeStyles((colors) => ({
   hint: { fontSize: 15, color: colors.textSecondary, textAlign: 'center', lineHeight: 21 },
   button: {
     marginTop: 8,
+    minHeight: 44,
+    justifyContent: 'center',
     paddingHorizontal: 24,
     paddingVertical: 12,
     borderRadius: radii.pill,

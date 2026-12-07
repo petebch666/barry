@@ -29,7 +29,7 @@ export default function AuthCallbackScreen() {
           ? `${linkError}. Sign in, and if your account isn't confirmed yet, sign up again to get a new link.`
           : "We couldn't sign you in automatically from this link. Sign in with your email and password."}
       </Text>
-      <TouchableOpacity onPress={() => router.replace('/(auth)/sign-in')} accessibilityRole="button">
+      <TouchableOpacity hitSlop={12} onPress={() => router.replace('/(auth)/sign-in')} accessibilityRole="button">
         <Text style={styles.link}>Go to sign in</Text>
       </TouchableOpacity>
     </View>

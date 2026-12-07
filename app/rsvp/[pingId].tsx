@@ -12,6 +12,7 @@ import { useUpsertRsvp } from '@/hooks/useRsvps';
 import { usePing } from '@/hooks/usePings';
 import { radii, makeStyles, useColors, type Palette } from '@/lib/theme';
 import { Icon } from '@/components/Icon';
+import { useA11ySetting } from '@/lib/accessibility';
 import type { RsvpStatus } from '@/schemas';
 import PinMapPicker from '@/components/PinMapPicker';
 import { GlassControl } from '@/components/GlassControl';
@@ -38,6 +39,7 @@ const DEFAULT_REGION = { latitude: 48.8566, longitude: 2.3522 };
 export default function RsvpModal() {
   const styles = useStyles();
   const colors = useColors();
+  const reduceMotion = useA11ySetting('reduceMotion');
   const { pingId } = useLocalSearchParams<{ pingId: string }>();
   const goBack = useGoBack({ pathname: '/(app)/(feed)/ping/[id]', params: { id: pingId } });
   const { data: ping } = usePing(pingId);
@@ -217,7 +219,8 @@ export default function RsvpModal() {
       {/* Location map modal */}
       <Modal
         visible={showMapModal}
-        animationType="slide"
+        // Reduce Motion: a cross-fade instead of sliding up (Apple HIG).
+        animationType={reduceMotion ? 'fade' : 'slide'}
         // Not pageSheet: its swipe-to-close gesture fights pans on the map.
         presentationStyle="fullScreen"
         onRequestClose={dismissMapModal}

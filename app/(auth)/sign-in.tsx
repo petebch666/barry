@@ -159,6 +159,7 @@ export default function SignInScreen() {
                 <>
                   {mode === 'signin' && (
                     <TouchableOpacity
+                      hitSlop={12}
                       onPress={() => router.push({ pathname: '/(auth)/forgot-password', params: { email } })}
                       accessibilityRole="button"
                     >
@@ -167,6 +168,7 @@ export default function SignInScreen() {
                   )}
 
                   <TouchableOpacity
+                    hitSlop={12}
                     onPress={() => { setMode(m => m === 'signin' ? 'signup' : 'signin'); setError(null); }}
                     accessibilityRole="button"
                   >

@@ -91,6 +91,7 @@ export default function CreatePingModal() {
             <View style={styles.groupList}>
               {(groups ?? []).map((group: Group) => (
                 <TouchableOpacity
+                  hitSlop={{ top: 6, bottom: 6 }}
                   key={group.id}
                   style={[
                     styles.groupChip,
@@ -131,6 +132,7 @@ export default function CreatePingModal() {
           <View style={styles.groupList}>
             {VOTE_TIMER_OPTIONS.map((option) => (
               <TouchableOpacity
+                hitSlop={{ top: 6, bottom: 6 }}
                 key={option.label}
                 style={[
                   styles.groupChip,
@@ -221,6 +223,8 @@ const useStyles = makeStyles((colors) => ({
     lineHeight: 20,
   },
   noGroupBtn: {
+    minHeight: 44,
+    justifyContent: 'center',
     paddingVertical: 8,
     paddingHorizontal: 16,
     borderRadius: radii.pill,

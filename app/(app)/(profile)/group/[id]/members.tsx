@@ -142,6 +142,7 @@ export default function MembersScreen() {
                   <View style={styles.actions}>
                     {canManageOther && !isLastAdmin && (
                       <TouchableOpacity
+                        hitSlop={10}
                         onPress={() => confirmRoleChange(member)}
                         style={styles.actionBtn}
                         disabled={isBusy}
@@ -156,6 +157,7 @@ export default function MembersScreen() {
 
                     {(canManageOther || isSelf) && (
                       <TouchableOpacity
+                        hitSlop={10}
                         onPress={() => confirmRemove(member)}
                         style={[styles.actionBtn, styles.actionBtnDanger]}
                         disabled={isBusy}
