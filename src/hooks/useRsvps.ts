@@ -68,14 +68,22 @@ export function useUpsertRsvp() {
             latitude: input.location?.latitude ?? null,
             longitude: input.location?.longitude ?? null,
             location_updated_at: input.location ? new Date().toISOString() : null,
+            ...(input.travel_mode ? { travel_mode: input.travel_mode } : {}),
           },
           { onConflict: 'ping_id,user_id' },
         );
 
       if (error) throw error;
+
+      // The mode just used becomes the default for the next answer. Best
+      // effort: the answer itself is saved.
+      if (input.status === 'in' && input.travel_mode) {
+        await supabase.from('profiles').update({ preferred_travel_mode: input.travel_mode }).eq('id', user.id);
+      }
     },
     onSuccess: (_data, input) => {
       queryClient.invalidateQueries({ queryKey: [QUERY_KEY, input.ping_id] });
+      if (input.travel_mode) queryClient.invalidateQueries({ queryKey: ['profile'] });
     },
   });
 }

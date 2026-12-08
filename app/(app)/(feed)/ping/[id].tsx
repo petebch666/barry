@@ -20,6 +20,7 @@ import { Badge } from '@/components/Badge';
 import { makeStyles, useColors, type Palette } from '@/lib/theme';
 import { Icon } from '@/components/Icon';
 import { PingWhen } from '@/components/PingWhen';
+import { TravelModeIcon, TRAVEL_MODE_OPTIONS } from '@/components/TravelModePicker';
 import PingMap from '@/components/PingMap';
 import { MapErrorBoundary } from '@/components/MapErrorBoundary';
 import type { Place } from '@/schemas';
@@ -440,10 +441,18 @@ function WhoIsComing({ answers }: { answers: ReturnType<typeof memberAnswers> })
     <Card style={styles.section}>
       <Text style={styles.sectionTitle}>Who's coming</Text>
       {answers.map((a) => (
-        <View key={a.userId} style={styles.answerRow} accessible accessibilityLabel={`${a.name}: ${ANSWER[a.status].label}`}>
-          <Text style={[styles.answerName, a.status === 'out' && styles.answerOut]} numberOfLines={1}>
-            {a.name}{a.isPinger ? ' · pinger' : ''}
-          </Text>
+        <View
+          key={a.userId}
+          style={styles.answerRow}
+          accessible
+          accessibilityLabel={`${a.name}: ${ANSWER[a.status].label}${a.travelMode ? `, ${TRAVEL_MODE_OPTIONS.find((o) => o.value === a.travelMode)?.label.toLowerCase()}` : ''}`}
+        >
+          <View style={styles.answerNameRow}>
+            <Text style={[styles.answerName, a.status === 'out' && styles.answerOut]} numberOfLines={1}>
+              {a.name}{a.isPinger ? ' · pinger' : ''}
+            </Text>
+            {a.travelMode && <TravelModeIcon mode={a.travelMode} color={colors.textTertiary} />}
+          </View>
           <View style={styles.answerStatusRow}>
             <Icon sf={ANSWER[a.status].sf} md={ANSWER[a.status].md} size={15} color={colors[ANSWER[a.status].color]} />
             <Text style={[styles.answerStatus, a.status === 'out' && styles.answerOut]}>{ANSWER[a.status].label}</Text>
@@ -500,7 +509,14 @@ function PlaceCard({
             <Text style={styles.placeAddress} numberOfLines={1}>{place.address}</Text>
           )}
           <View style={styles.placeMeta}>
-            {distanceM != null && (
+            {place.travel_minutes_max != null ? (
+              <View style={styles.placeMetaItem} accessible accessibilityLabel={`Longest trip ${place.travel_minutes_max} minutes, average ${place.travel_minutes_avg} minutes`}>
+                <Icon sf="clock" md="schedule" size={12} color={colors.textSecondary} />
+                <Text style={[styles.placeMetaText, styles.placeTravel]}>
+                  Up to {place.travel_minutes_max} min · avg {place.travel_minutes_avg} min
+                </Text>
+              </View>
+            ) : distanceM != null && (
               <Text style={styles.placeMetaText}>
                 {distanceM < 1000 ? `${distanceM} m` : `${(distanceM / 1000).toFixed(1)} km`} away
               </Text>
@@ -628,7 +644,8 @@ const useStyles = makeStyles((colors) => ({
     backgroundColor: colors.surface,
   },
   answerRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12 },
-  answerName: { flex: 1, fontSize: 15, color: colors.text },
+  answerNameRow: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 6 },
+  answerName: { flexShrink: 1, fontSize: 15, color: colors.text },
   answerStatusRow: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   answerStatus: { fontSize: 14, color: colors.textSecondary },
   answerOut: { color: colors.textTertiary },
@@ -670,9 +687,10 @@ const useStyles = makeStyles((colors) => ({
   placeInfo: { flex: 1, gap: 3 },
   placeName: { fontSize: 16, fontWeight: '600', color: colors.text },
   placeAddress: { fontSize: 13, color: colors.textSecondary },
-  placeMeta: { flexDirection: 'row', gap: 10, marginTop: 4 },
+  placeMeta: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 10, rowGap: 2, marginTop: 4 },
   placeMetaItem: { flexDirection: 'row', alignItems: 'center', gap: 3 },
   placeMetaText: { fontSize: 12, color: colors.textTertiary },
+  placeTravel: { color: colors.textSecondary, fontWeight: '600' },
   voteBtn: {
     flexDirection: 'row',
     alignItems: 'center',

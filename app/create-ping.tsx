@@ -11,7 +11,9 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useCreatePing } from '@/hooks/usePings';
 import { useGroups } from '@/hooks/useGroups';
 import { radii, makeStyles, useColors } from '@/lib/theme';
-import { MeetupTimeSchema, type Group } from '@/schemas';
+import { MeetupTimeSchema, type Group, type TravelMode } from '@/schemas';
+import { useProfile } from '@/hooks/useProfile';
+import { TravelModePicker } from '@/components/TravelModePicker';
 import { TimePicker } from '@/components/TimePicker';
 import { defaultMeetupTime } from '@/utils/meetupTime';
 
@@ -33,6 +35,9 @@ export default function CreatePingModal() {
   const [message, setMessage] = useState('');
   const [voteTimerMinutes, setVoteTimerMinutes] = useState<number | null>(null);
   const [time, setTime] = useState<Date | null>(null);
+  const { data: profile } = useProfile();
+  const [pickedMode, setPickedMode] = useState<TravelMode | null>(null);
+  const travelMode = pickedMode ?? profile?.preferred_travel_mode ?? 'transit';
   const { mutateAsync: createPing, isPending } = useCreatePing();
 
   const selectedGroup = groups?.find((g) => g.id === selectedGroupId);
@@ -62,6 +67,7 @@ export default function CreatePingModal() {
         message: trimmed,
         proposed_time: proposedTime,
         vote_timer_minutes: voteTimerMinutes,
+        travel_mode: travelMode,
       });
       router.replace(`/(app)/(feed)/ping/${ping.id}`);
     } catch (err) {
@@ -167,6 +173,9 @@ export default function CreatePingModal() {
             </View>
           )}
           <Text style={styles.whenHint}>Friends can suggest another time; you pick.</Text>
+
+          <Text style={styles.label}>How will you get there?</Text>
+          <TravelModePicker value={travelMode} onChange={setPickedMode} />
 
           <Text style={styles.label}>Vote timer (optional)</Text>
           <View style={styles.groupList}>

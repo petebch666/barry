@@ -3,7 +3,7 @@
 -- Requires: local Supabase stack running (npx supabase start)
 
 BEGIN;
-SELECT plan(115);
+SELECT plan(121);
 
 -- ─── Helpers ─────────────────────────────────────────────────
 
@@ -1000,6 +1000,54 @@ SELECT throws_ok(
      VALUES ('bbbbbbbb-0000-0000-0000-000000000028', auth.uid(), NOW() + INTERVAL '4 hours') $$,
   '42501', NULL,
   'no suggestions once the ping is over'
+);
+
+-- ─── Test: travel modes (029) ────────────────────────────────
+SELECT tests.authenticate_as_service_role();
+INSERT INTO pings (id, group_id, created_by, message)
+VALUES ('bbbbbbbb-0000-0000-0000-000000000029', 'aaaaaaaa-0000-0000-0000-000000000001',
+        tests.get_supabase_uid('alice'), 'Travel test');
+
+SELECT tests.authenticate_as('bob');
+INSERT INTO rsvps (ping_id, user_id, status)
+VALUES ('bbbbbbbb-0000-0000-0000-000000000029', auth.uid(), 'in');
+SELECT is(
+  (SELECT travel_mode FROM rsvps WHERE ping_id = 'bbbbbbbb-0000-0000-0000-000000000029' AND user_id = auth.uid()),
+  'transit',
+  'an answer travels by public transport unless told otherwise'
+);
+SELECT lives_ok(
+  $$ UPDATE rsvps SET travel_mode = 'bicycle'
+     WHERE ping_id = 'bbbbbbbb-0000-0000-0000-000000000029' AND user_id = auth.uid() $$,
+  'a member can change the travel mode of their own answer'
+);
+SELECT throws_ok(
+  $$ UPDATE rsvps SET travel_mode = 'teleport'
+     WHERE ping_id = 'bbbbbbbb-0000-0000-0000-000000000029' AND user_id = auth.uid() $$,
+  '23514', NULL,
+  'only the four travel modes are accepted'
+);
+SELECT lives_ok(
+  $$ UPDATE profiles SET preferred_travel_mode = 'walk' WHERE id = auth.uid() $$,
+  'a user can change their preferred travel mode'
+);
+SELECT is(
+  export_my_data() -> 'profile' ->> 'preferred_travel_mode',
+  'walk',
+  'the data export includes the preferred travel mode'
+);
+
+SELECT tests.authenticate_as('alice');
+UPDATE profiles SET preferred_travel_mode = 'drive' WHERE id = tests.get_supabase_uid('bob');
+UPDATE rsvps SET travel_mode = 'drive'
+WHERE ping_id = 'bbbbbbbb-0000-0000-0000-000000000029' AND user_id = tests.get_supabase_uid('bob');
+SELECT tests.authenticate_as_service_role();
+SELECT results_eq(
+  $$ SELECT p.preferred_travel_mode || '/' || r.travel_mode FROM profiles p
+     JOIN rsvps r ON r.user_id = p.id
+     WHERE p.id = tests.get_supabase_uid('bob') AND r.ping_id = 'bbbbbbbb-0000-0000-0000-000000000029' $$,
+  ARRAY['walk/bicycle'],
+  'nobody can change someone else''s travel mode'
 );
 
 SELECT * FROM finish();

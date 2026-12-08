@@ -17,6 +17,11 @@ export function usePlaces(pingId: string) {
           profiles(id, display_name)
         `)
         .eq('ping_id', pingId)
+        // Fairest first within each round of suggestions; a round is one insert,
+        // so its places share created_at.
+        .order('batch', { ascending: true })
+        .order('travel_minutes_max', { ascending: true, nullsFirst: false })
+        .order('travel_minutes_avg', { ascending: true, nullsFirst: false })
         .order('created_at', { ascending: true });
 
       if (error) throw error;

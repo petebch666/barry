@@ -2,7 +2,10 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
 import { supabase } from '@/lib/supabase';
 import { uniqueTopic } from '@/lib/realtime';
-import { CreatePingSchema, SetPingTimeSchema, type Ping, type Place, type CreatePing, type SetPingTime } from '@/schemas';
+import {
+  CreatePingSchema, SetPingTimeSchema, TravelModeSchema,
+  type Ping, type Place, type CreatePing, type SetPingTime, type TravelMode,
+} from '@/schemas';
 
 const QUERY_KEY = 'pings';
 
@@ -122,8 +125,9 @@ export function useCreatePing() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async (input: CreatePing) => {
+    mutationFn: async ({ travel_mode, ...input }: CreatePing & { travel_mode?: TravelMode }) => {
       CreatePingSchema.parse(input);
+      if (travel_mode) TravelModeSchema.parse(travel_mode);
 
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) throw new Error('Not authenticated');
@@ -140,12 +144,16 @@ export function useCreatePing() {
       // Location is null here; the ping detail prompts them to share it.
       await supabase
         .from('rsvps')
-        .insert({ ping_id: data.id, user_id: user.id, status: 'in' });
+        .insert({ ping_id: data.id, user_id: user.id, status: 'in', ...(travel_mode ? { travel_mode } : {}) });
+      if (travel_mode) {
+        await supabase.from('profiles').update({ preferred_travel_mode: travel_mode }).eq('id', user.id);
+      }
 
       return data as Ping;
     },
-    onSuccess: (ping) => {
+    onSuccess: (ping, input) => {
       queryClient.invalidateQueries({ queryKey: [QUERY_KEY, 'feed'] });
+      if (input.travel_mode) queryClient.invalidateQueries({ queryKey: ['profile'] });
       queryClient.invalidateQueries({ queryKey: [QUERY_KEY, 'group', ping.group_id] });
     },
   });

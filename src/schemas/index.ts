@@ -9,10 +9,14 @@ export const LatLngSchema = z.object({
 
 // ─── Profiles ────────────────────────────────────────────────────────────────
 
+// How someone gets to the meetup; venues are ranked by everyone's travel time.
+export const TravelModeSchema = z.enum(['transit', 'bicycle', 'walk', 'drive']);
+
 export const ProfileSchema = z.object({
   id: z.string().uuid(),
   display_name: z.string().min(1).max(50),
   avatar_url: z.string().url().nullable(),
+  preferred_travel_mode: TravelModeSchema,
   created_at: z.string().datetime(),
 });
 
@@ -101,6 +105,7 @@ export const RsvpSchema = z.object({
   ping_id: z.string().uuid(),
   user_id: z.string().uuid(),
   status: RsvpStatusSchema,
+  travel_mode: TravelModeSchema,
   latitude: z.number().nullable(),
   longitude: z.number().nullable(),
   location_updated_at: z.string().datetime().nullable(),
@@ -111,6 +116,7 @@ export const UpsertRsvpSchema = z.object({
   ping_id: z.string().uuid(),
   status: RsvpStatusSchema,
   location: LatLngSchema.nullable().optional(),
+  travel_mode: TravelModeSchema.optional(),
 });
 
 // ─── Places ──────────────────────────────────────────────────────────────────
@@ -131,6 +137,9 @@ export const PlaceSchema = z.object({
   rating: z.number().min(0).max(5).nullable(),
   suggested_by: z.string().uuid().nullable(),
   batch: z.number().int().min(1).max(3),
+  // Longest and average trip of the members who are in, by their own modes.
+  travel_minutes_max: z.number().int().nonnegative().nullable(),
+  travel_minutes_avg: z.number().int().nonnegative().nullable(),
   created_at: z.string().datetime(),
 });
 
@@ -247,6 +256,7 @@ export const SendFeedbackSchema = z.discriminatedUnion('kind', [
 // ─── Exported types ───────────────────────────────────────────────────────────
 
 export type Profile = z.infer<typeof ProfileSchema>;
+export type TravelMode = z.infer<typeof TravelModeSchema>;
 export type Group = z.infer<typeof GroupSchema>;
 export type CreateGroup = z.infer<typeof CreateGroupSchema>;
 export type Ping = z.infer<typeof PingSchema>;
