@@ -297,6 +297,8 @@ export type Database = {
           rating: number | null
           source: string
           suggested_by: string | null
+          travel_minutes_avg: number | null
+          travel_minutes_max: number | null
         }
         ComputedFields: never
         Insert: {
@@ -314,6 +316,8 @@ export type Database = {
           rating?: number | null
           source: string
           suggested_by?: string | null
+          travel_minutes_avg?: number | null
+          travel_minutes_max?: number | null
         }
         Update: {
           address?: string | null
@@ -330,6 +334,8 @@ export type Database = {
           rating?: number | null
           source?: string
           suggested_by?: string | null
+          travel_minutes_avg?: number | null
+          travel_minutes_max?: number | null
         }
         Relationships: [
           {
@@ -354,6 +360,7 @@ export type Database = {
           created_at: string
           display_name: string
           id: string
+          preferred_travel_mode: string
           updated_at: string
         }
         ComputedFields: never
@@ -362,6 +369,7 @@ export type Database = {
           created_at?: string
           display_name: string
           id: string
+          preferred_travel_mode?: string
           updated_at?: string
         }
         Update: {
@@ -369,6 +377,7 @@ export type Database = {
           created_at?: string
           display_name?: string
           id?: string
+          preferred_travel_mode?: string
           updated_at?: string
         }
         Relationships: []
@@ -415,6 +424,7 @@ export type Database = {
           ping_id: string
           shared_location: boolean
           status: string
+          travel_mode: string
           updated_at: string
           user_id: string
         }
@@ -427,6 +437,7 @@ export type Database = {
           ping_id: string
           shared_location?: boolean
           status: string
+          travel_mode?: string
           updated_at?: string
           user_id: string
         }
@@ -438,6 +449,7 @@ export type Database = {
           ping_id?: string
           shared_location?: boolean
           status?: string
+          travel_mode?: string
           updated_at?: string
           user_id?: string
         }

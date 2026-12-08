@@ -4,9 +4,11 @@
  * 1. Reads "in" RSVPs with location for the ping.
  * 2. Computes the barycenter of member locations.
  * 3. Looks up restaurants/bars within SEARCH_RADIUS_M from OpenStreetMap
- *    (Overpass, falling back to Nominatim; see _shared/osm.ts).
- * 4. Merges participants' saved_places within SEARCH_RADIUS_M.
- * 5. Inserts results into the places table.
+ *    (Geoapify, falling back to Overpass and Nominatim; see _shared/osm.ts).
+ * 4. Times each member's trip, by their own travel mode, to the nearest
+ *    POOL_SIZE candidates and to participants' saved places (_shared/travel.ts),
+ *    and keeps the MAX_PLACES with the shortest longest trip.
+ * 5. Inserts them into the places table with the longest and average trip.
  *
  * The client subscribes to the places Realtime channel and renders cards as
  * they arrive — no polling required.
@@ -23,14 +25,17 @@
 import { createServiceClient } from '../_shared/supabase-client.ts';
 import { forbidden, isServiceCall } from '../_shared/auth.ts';
 import { findVenues, type LatLng } from '../_shared/osm.ts';
+import { haversineMeters, rankVenues, travelTimes, TRAVEL_MODES, type TravelMode } from '../_shared/travel.ts';
 
-const SEARCH_RADIUS_M = 400;
+// Wide enough that ranking by time can prefer a venue off the midpoint when
+// it's better connected.
+const SEARCH_RADIUS_M = 800;
+const SAVED_RADIUS_M = 800;
 const MAX_PLACES = 8;
-// Buffer above MAX_PLACES since some raw elements get filtered out below
-// (missing name/coords) — but still capped well short of "every match",
-// which in dense areas can be 300+ elements Overpass has to compute and
-// serialize before returning anything.
-const OVERPASS_RESULT_LIMIT = 30;
+// Candidates timed per batch: the nearest ones to the midpoint.
+const POOL_SIZE = 25;
+const RESULT_LIMIT = 30;
+const DUPLICATE_M = 50;
 
 function computeBarycenter(points: LatLng[]): LatLng | null {
   if (!points.length) return null;
@@ -39,14 +44,8 @@ function computeBarycenter(points: LatLng[]): LatLng | null {
   return { latitude: latSum / points.length, longitude: lngSum / points.length };
 }
 
-function haversineMeters(a: LatLng, b: LatLng): number {
-  const R = 6_371_000;
-  const toRad = (d: number) => d * Math.PI / 180;
-  const dLat = toRad(b.latitude - a.latitude);
-  const dLng = toRad(b.longitude - a.longitude);
-  const s = Math.sin(dLat/2)**2 + Math.cos(toRad(a.latitude))*Math.cos(toRad(b.latitude))*Math.sin(dLng/2)**2;
-  return R * 2 * Math.atan2(Math.sqrt(s), Math.sqrt(1-s));
-}
+const asMode = (m: string | null): TravelMode =>
+  (TRAVEL_MODES as readonly string[]).includes(m ?? '') ? m as TravelMode : 'transit';
 
 Deno.serve(async (req) => {
   if (!(await isServiceCall(req))) return forbidden();
@@ -82,34 +81,60 @@ Deno.serve(async (req) => {
 
     const { data: rsvps } = await supabase
       .from('rsvps')
-      .select('user_id, latitude, longitude')
+      .select('user_id, latitude, longitude, travel_mode')
       .eq('ping_id', pingId)
       .eq('status', 'in')
       .not('latitude', 'is', null);
 
-    const barycenter = computeBarycenter(
-      (rsvps ?? []).map((r: { latitude: number; longitude: number }) => ({
-        latitude: r.latitude,
-        longitude: r.longitude,
-      })),
-    );
-
+    const travellers = (rsvps ?? []).map((r: { latitude: number; longitude: number; travel_mode: string | null }) => ({
+      location: { latitude: r.latitude, longitude: r.longitude },
+      mode: asMode(r.travel_mode),
+    }));
+    const barycenter = computeBarycenter(travellers.map((t) => t.location));
     if (!barycenter) return Response.json({ skipped: 'no_location_data' });
 
-    const placesToInsert: Record<string, unknown>[] = [];
-
-    // ── OpenStreetMap: Overpass, falling back to Nominatim ───────────────
     // Each batch widens the result window, so "Find more places" has a real
-    // pool of not-yet-seen venues to dedupe against.
-    const { source, candidates } = await findVenues(barycenter, SEARCH_RADIUS_M, OVERPASS_RESULT_LIMIT * placesBatch);
-    const fresh = candidates
+    // pool of not-yet-seen venues.
+    const { source, candidates } = await findVenues(barycenter, SEARCH_RADIUS_M, RESULT_LIMIT * placesBatch);
+    const pool = candidates
       .filter((c) => !existingExternalIds.has(c.externalId))
       .sort((x, y) => haversineMeters(barycenter, x) - haversineMeters(barycenter, y))
-      .slice(0, MAX_PLACES);
-    console.log(`Venues from ${source}: ${candidates.length} found, ${fresh.length} new`);
+      .slice(0, POOL_SIZE);
 
-    for (const c of fresh) {
-      placesToInsert.push({
+    type Saved = { name: string; address: string | null; latitude: number; longitude: number; category: string | null; osm_id: string | null; user_id: string };
+    let saved: Saved[] = [];
+    if (rsvps?.length) {
+      const { data } = await supabase
+        .from('saved_places')
+        .select('name, address, latitude, longitude, category, osm_id, user_id')
+        .in('user_id', rsvps.map((r: { user_id: string }) => r.user_id));
+      saved = (data ?? []).filter((sp: Saved) =>
+        haversineMeters(barycenter, sp) <= SAVED_RADIUS_M &&
+        !existingPoints.some((p) => haversineMeters(p, sp) < DUPLICATE_M)
+      );
+    }
+
+    const venues: LatLng[] = [...pool, ...saved];
+    const savedIndexes = saved.map((_, k) => pool.length + k);
+    const { times, measured, comparable } = await travelTimes(travellers, venues, { alwaysMeasure: savedIndexes });
+    const scores = new Map(rankVenues(times).map((s) => [s.index, s]));
+    const minutes = (j: number) => {
+      const score = scores.get(j);
+      // Estimates only (no key, every call failed): rank with them, don't show them.
+      return measured && score
+        ? { travel_minutes_max: score.maxMinutes, travel_minutes_avg: score.avgMinutes }
+        : { travel_minutes_max: null, travel_minutes_avg: null };
+    };
+
+    const chosen = [...scores.values()]
+      .filter((s) => s.index < pool.length && comparable.includes(s.index))
+      .slice(0, MAX_PLACES)
+      .map((s) => s.index);
+    console.log(`Venues from ${source}: ${candidates.length} found, ${pool.length} timed (${measured ? 'measured' : 'estimated'}), ${chosen.length} kept`);
+
+    const placesToInsert: Record<string, unknown>[] = chosen.map((j) => {
+      const c = pool[j];
+      return {
         ping_id: pingId,
         name: c.name,
         address: c.address,
@@ -122,46 +147,31 @@ Deno.serve(async (req) => {
         rating: null,
         suggested_by: null,
         batch: placesBatch,
+        ...minutes(j),
+      };
+    });
+
+    // Members' own favorites stay in whatever their time, unless one of the
+    // chosen venues is the same place.
+    const chosenPoints = chosen.map((j) => pool[j]);
+    saved.forEach((sp, k) => {
+      if (chosenPoints.some((p) => haversineMeters(p, sp) < DUPLICATE_M)) return;
+      placesToInsert.push({
+        ping_id: pingId,
+        name: sp.name,
+        address: sp.address ?? null,
+        latitude: sp.latitude,
+        longitude: sp.longitude,
+        category: sp.category ?? null,
+        source: 'manual',
+        external_id: sp.osm_id ?? null,
+        photo_url: null,
+        rating: null,
+        suggested_by: sp.user_id,
+        batch: placesBatch,
+        ...minutes(pool.length + k),
       });
-    }
-
-    // ── Merge participants' saved_places within radius ────────────────────
-    if (rsvps?.length) {
-      const userIds = rsvps.map((r: { user_id: string }) => r.user_id);
-      const { data: saved } = await supabase
-        .from('saved_places')
-        .select('*')
-        .in('user_id', userIds);
-
-      for (const sp of saved ?? []) {
-        const dist = haversineMeters(barycenter, { latitude: sp.latitude, longitude: sp.longitude });
-        if (dist > SEARCH_RADIUS_M * 2) continue;
-
-        const nearbyPoints = [
-          ...placesToInsert.map((p) => ({ latitude: p.latitude as number, longitude: p.longitude as number })),
-          ...existingPoints,
-        ];
-        const alreadyIn = nearbyPoints.some(
-          (p) => haversineMeters(p, { latitude: sp.latitude, longitude: sp.longitude }) < 50,
-        );
-        if (!alreadyIn) {
-          placesToInsert.push({
-            ping_id: pingId,
-            name: sp.name,
-            address: sp.address ?? null,
-            latitude: sp.latitude,
-            longitude: sp.longitude,
-            category: sp.category ?? null,
-            source: 'manual',
-            external_id: sp.osm_id ?? null,
-            photo_url: null,
-            rating: null,
-            suggested_by: sp.user_id,
-            batch: placesBatch,
-          });
-        }
-      }
-    }
+    });
 
     if (placesToInsert.length) {
       const { error } = await supabase.from('places').insert(placesToInsert);

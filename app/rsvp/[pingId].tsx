@@ -8,12 +8,14 @@ import { HeaderButton } from '@/components/HeaderButton';
 import { useGoBack } from '@/lib/navigation';
 import { SafeAreaProvider, SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Location from 'expo-location';
-import { useUpsertRsvp } from '@/hooks/useRsvps';
+import { useMyRsvp, useUpsertRsvp } from '@/hooks/useRsvps';
+import { useProfile } from '@/hooks/useProfile';
+import { TravelModePicker } from '@/components/TravelModePicker';
 import { usePing } from '@/hooks/usePings';
 import { radii, makeStyles, useColors, type Palette } from '@/lib/theme';
 import { Icon } from '@/components/Icon';
 import { useA11ySetting } from '@/lib/accessibility';
-import type { RsvpStatus } from '@/schemas';
+import type { RsvpStatus, TravelMode } from '@/schemas';
 import PinMapPicker from '@/components/PinMapPicker';
 import { GlassControl } from '@/components/GlassControl';
 import { GlassSurface } from '@/components/GlassSurface';
@@ -44,8 +46,13 @@ export default function RsvpModal() {
   const goBack = useGoBack({ pathname: '/(app)/(feed)/ping/[id]', params: { id: pingId } });
   const { data: ping } = usePing(pingId);
   const { mutateAsync: upsertRsvp, isPending } = useUpsertRsvp();
+  const { data: myRsvp } = useMyRsvp(pingId);
+  const { data: profile } = useProfile();
 
   const [selected, setSelected] = useState<RsvpStatus>('in');
+  // null until the person picks: then this answer's mode, else their last one.
+  const [pickedMode, setPickedMode] = useState<TravelMode | null>(null);
+  const travelMode = pickedMode ?? myRsvp?.travel_mode ?? profile?.preferred_travel_mode ?? 'transit';
   const [locationMode, setLocationMode] = useState<LocationMode>('none');
   const [pinnedLocation, setPinnedLocation] = useState(DEFAULT_REGION);
   const [pendingLocation, setPendingLocation] = useState(DEFAULT_REGION);
@@ -120,7 +127,12 @@ export default function RsvpModal() {
       location = pinnedLocation;
     }
     try {
-      await upsertRsvp({ ping_id: pingId, status: selected, location: location ?? undefined });
+      await upsertRsvp({
+        ping_id: pingId,
+        status: selected,
+        location: location ?? undefined,
+        travel_mode: selected === 'in' ? travelMode : undefined,
+      });
       goBack();
     } catch (err) {
       showAlert('Error', err instanceof Error ? err.message : 'Could not save your RSVP.');
@@ -166,6 +178,13 @@ export default function RsvpModal() {
             );
           })}
         </View>
+
+        {selected === 'in' && (
+          <View style={styles.locationSection}>
+            <Text style={styles.locationSectionTitle}>How are you getting there?</Text>
+            <TravelModePicker value={travelMode} onChange={setPickedMode} />
+          </View>
+        )}
 
         {/* Location mode — horizontal row, only when 'in' */}
         {selected === 'in' && (
