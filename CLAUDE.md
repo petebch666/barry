@@ -63,7 +63,7 @@ src/schemas/    Zod schemas + inferred TypeScript types (single source of truth)
 src/types/      database.types.ts — regenerated from Supabase; do not hand-edit
 src/utils/      Pure functions (barycenter, answers, meetupTime, …)
 supabase/
-  migrations/   001_init_schema … 028_time_suggestions (numbered; one per change)
+  migrations/   001_init_schema … 029_travel_modes (numbered; one per change)
   functions/    Deno Edge Functions (called by database triggers or cron, never by the client)
   tests/        rls.sql (pgTAP)
 ```
